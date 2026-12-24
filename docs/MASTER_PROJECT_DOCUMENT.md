@@ -849,7 +849,7 @@ A developer can extract a valid OpenAPI document and save or reload a determinis
 
 ## Phase 3 — OpenAPI Normalization and Comparison Engine
 
-**Status: COMPLETED (commit pending)**
+**Status: COMPLETED**
 
 Objectives:
 
@@ -878,7 +878,7 @@ The engine produces reliable structural changes between two valid specifications
 
 ## Phase 4 — Compatibility Rules and Classification
 
-**Status: NOT STARTED**
+**Status: COMPLETED (commit pending)**
 
 Objectives:
 
@@ -891,12 +891,21 @@ Objectives:
 - Generate deterministic findings.
 - Implement configurable failure thresholds.
 
-Planned modules:
+Created modules & tests:
 
-- rules/operations.py
-- rules/parameters.py
-- rules/schemas.py
-- classifier.py
+- `src/specguard/rules/__init__.py` (`RULE_CATALOG`, `RuleEvaluator`, `evaluate_changes`)
+- `src/specguard/rules/operations.py` (`SG-OP-001` through `SG-OP-005`)
+- `src/specguard/rules/parameters.py` (`SG-PARAM-001` through `SG-PARAM-003`)
+- `src/specguard/rules/schemas.py` (`SG-SCHEMA-001` through `SG-SCHEMA-009`)
+- `src/specguard/classifier.py` (`REPORT_SCHEMA_VERSION = "1.0"`, `sort_findings`, `summarize_findings`, `build_check_result`)
+- `tests/unit/test_rules.py`
+- `tests/unit/test_classifier.py`
+
+Verified:
+
+- `pytest -q`: `78 passed in 1.38s`
+- `ruff check .`: `All checks passed!`
+- `ruff format --check .`: `26 files already formatted`
 
 Definition of Done:
 
@@ -1098,9 +1107,15 @@ specguard/
 │   └── specguard/
 │       ├── __init__.py
 │       ├── analyzer.py
+│       ├── classifier.py
 │       ├── config.py
 │       ├── extractor.py
 │       ├── models.py
+│       ├── rules/
+│       │   ├── __init__.py
+│       │   ├── operations.py
+│       │   ├── parameters.py
+│       │   └── schemas.py
 │       └── snapshot.py
 ├── tests/
 │   ├── fixtures/
@@ -1109,8 +1124,10 @@ specguard/
 │   │   └── test_fastapi_extraction.py
 │   ├── unit/
 │   │   ├── test_analyzer.py
+│   │   ├── test_classifier.py
 │   │   ├── test_config.py
 │   │   ├── test_extractor.py
+│   │   ├── test_rules.py
 │   │   └── test_snapshot.py
 │   └── test_package.py
 ├── .gitattributes
@@ -1142,7 +1159,10 @@ specguard/
 | Phase 2 commit | Complete |
 | Phase 3 implementation (`analyzer.py`) | Complete |
 | Phase 3 unit tests (`test_analyzer.py`) | Passed (49 passed total) |
-| Phase 3 commit | Pending |
+| Phase 3 commit | Complete |
+| Phase 4 implementation (`rules/`, `classifier.py`) | Complete |
+| Phase 4 unit tests (`test_rules.py`, `test_classifier.py`) | Passed (78 passed total) |
+| Phase 4 commit | Pending |
 
 ## 7.3 Git Information
 
@@ -1152,6 +1172,7 @@ Initial commit: 032bc6a (docs: finalize SpecGuard project blueprint)
 Phase 1 commit: 2871b8a (chore: complete Phase 1 project foundation and CI)
 Handoff doc commit: f82e731 (docs: add master project handoff document)
 Phase 2 commit: ee1c52d (feat: implement Phase 2 extraction and baseline snapshot management)
+Phase 3 commit: f220ae0 (feat: implement Phase 3 normalization and comparison engine)
 Git version: 2.55.0.windows.3
 Git username: druvan20
 Git email: druvan20@users.noreply.github.com
@@ -1174,25 +1195,25 @@ Note: typer 0.29.5 installs pydantic 2.14.4 transitively, though SpecGuard core 
 setuptools editable build: Zero BuildBackendWarning messages
 TOML validation: PASSED
 YAML validation (ci.yml): PASSED (yaml.safe_load)
-pytest -v: 49 passed in 1.41s (including real FastAPI integration test with fastapi 0.168.4)
+pytest -v: 78 passed in 1.38s (including real FastAPI integration test with fastapi 0.168.4)
 ruff check .: All checks passed!
-ruff format --check .: 19 files already formatted
+ruff format --check .: 26 files already formatted
 git diff --check: PASSED
 Ignored paths verified: .venv/, .pytest_cache/, .ruff_cache/
 ```
 
 ## 7.5 Current Task — Resume Here
 
-**Active phase:** Phase 3 completed (awaiting review and commit) → Next: **Phase 4 — Compatibility Rules and Classification**.
+**Active phase:** Phase 4 completed (awaiting review and commit) → Next: **Phase 5 — CLI and Reporting**.
 
-**Last completed task:** Phase 3 — Implemented `src/specguard/analyzer.py` and `tests/unit/test_analyzer.py`.
+**Last completed task:** Phase 4 — Implemented `src/specguard/rules/`, `src/specguard/classifier.py`, and their unit tests.
 
 **Next task:**
 
-1. Review and commit Phase 3 changes (once authorized).
-2. Begin **Phase 4** — Implement `src/specguard/rules/` (`__init__.py`, `operations.py`, `parameters.py`, `schemas.py`), `src/specguard/classifier.py`, and unit tests.
+1. Review and commit Phase 4 changes (once authorized).
+2. Begin **Phase 5** — Implement `src/specguard/reporter.py` (terminal `NO_COLOR`-friendly and versioned JSON renderers), `src/specguard/cli.py` (Typer `init`, `snapshot`, `check` commands with exit codes `0`/`1`/`2`), register `[project.scripts]` in `pyproject.toml`, and add unit/integration tests.
 
-**Important:** Do not skip Phase 4 verification or jump ahead to Phase 5.
+**Important:** Do not skip Phase 5 verification or jump ahead to Phase 6.
 
 ## 7.6 Pending Decisions
 
