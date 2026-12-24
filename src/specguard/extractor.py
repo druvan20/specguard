@@ -6,6 +6,7 @@ import contextlib
 import importlib
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -61,6 +62,26 @@ def is_yaml_path(path: Path) -> bool:
     return path.suffix.lower() in {".yaml", ".yml"}
 
 
+def _build_yaml12_safe_loader(yaml_module: Any) -> type[Any]:
+    """Build a SafeLoader subclass using YAML 1.2 boolean resolution rules.
+
+    OpenAPI uses YAML 1.2 where unquoted ``on``/``off``/``yes``/``no`` remain
+    strings rather than being coerced to booleans under PyYAML's YAML 1.1 default.
+    """
+    bool_tag = "tag:yaml.org,2002:bool"
+    bool_pattern = re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$")
+
+    class _Yaml12SafeLoader(yaml_module.SafeLoader):
+        pass
+
+    _Yaml12SafeLoader.yaml_implicit_resolvers = {
+        key: [(tag, regex) for tag, regex in resolvers if tag != bool_tag]
+        for key, resolvers in yaml_module.SafeLoader.yaml_implicit_resolvers.items()
+    }
+    _Yaml12SafeLoader.add_implicit_resolver(bool_tag, bool_pattern, list("tTfF"))
+    return _Yaml12SafeLoader
+
+
 def parse_spec_text(raw_text: str, *, path: Path, source: str) -> Any:
     """Parse JSON or YAML (lazy optional ``specguard[yaml]``) spec text safely."""
     if is_yaml_path(path):
@@ -72,7 +93,8 @@ def parse_spec_text(raw_text: str, *, path: Path, source: str) -> Any:
                 'pip install "specguard[yaml]" — or use JSON specification files.'
             ) from exc
         try:
-            return yaml.safe_load(raw_text)
+            loader = _build_yaml12_safe_loader(yaml)
+            return yaml.load(raw_text, Loader=loader)  # noqa: S506
         except yaml.YAMLError as exc:
             raise ExtractionError(
                 f"Invalid YAML in OpenAPI specification file {source}: {exc}"

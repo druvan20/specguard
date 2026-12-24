@@ -64,3 +64,34 @@ def test_yaml_round_trip_and_invalid_yaml(tmp_path: Path) -> None:
     bad_yaml.write_text("openapi: [unclosed\n", encoding="utf-8")
     with pytest.raises(ExtractionError, match="Invalid YAML"):
         load_spec_file(bad_yaml)
+
+
+def test_yaml_preserves_yaml12_scalar_strings(tmp_path: Path) -> None:
+    pytest.importorskip("yaml")
+
+    yaml_spec = tmp_path / "openapi.yaml"
+    yaml_spec.write_text(
+        """
+openapi: "3.1.0"
+paths:
+  /flags:
+    get:
+      deprecated: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                enum: [on, off, yes, no, true, false]
+""".strip()
+        + "\n",
+        encoding="utf-8",
+    )
+    loaded = load_spec_file(yaml_spec)
+    op = loaded.spec["paths"]["/flags"]["get"]
+    assert op["deprecated"] is True
+    enum_values = op["responses"]["200"]["content"]["application/json"]["schema"][
+        "enum"
+    ]
+    assert enum_values == ["on", "off", "yes", "no", True, False]
