@@ -6,7 +6,7 @@ import json
 
 from specguard.classifier import build_check_result
 from specguard.models import Compatibility, Finding
-from specguard.reporter import render_json, render_terminal
+from specguard.reporter import render_json, render_markdown, render_terminal
 
 
 def test_render_terminal_no_changes() -> None:
@@ -94,3 +94,38 @@ def test_render_json_is_stable_and_versioned() -> None:
     }
     assert len(parsed["findings"]) == 1
     assert parsed["findings"][0]["rule_id"] == "SG-SCHEMA-001"
+
+
+def test_render_markdown_no_changes() -> None:
+    result = build_check_result(
+        [],
+        baseline_source=".specguard/openapi.json",
+        current_source="openapi.json",
+        fail_on=frozenset({Compatibility.BREAKING}),
+    )
+    output = render_markdown(result)
+    assert "## SpecGuard Contract Check — PASSED" in output
+    assert "No API contract changes detected." in output
+    assert "| Breaking | 0 |" in output
+
+
+def test_render_markdown_with_findings_and_escaping() -> None:
+    result = build_check_result(
+        [
+            Finding(
+                rule_id="SG-SCHEMA-001",
+                classification=Compatibility.BREAKING,
+                location="GET /users -> response[200]|email",
+                message="Property removed.",
+                assumption="Consumers may read | validate this field.",
+            )
+        ],
+        baseline_source="baseline.json",
+        current_source="current.json",
+        fail_on=frozenset({Compatibility.BREAKING}),
+    )
+    output = render_markdown(result)
+    assert "## SpecGuard Contract Check — FAILED" in output
+    assert "### Breaking (1)" in output
+    assert r"response[200]\|email" in output
+    assert r"read \| validate" in output

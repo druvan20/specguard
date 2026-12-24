@@ -13,7 +13,7 @@ from specguard.models import Compatibility, ConfigError
 DEFAULT_BASELINE_PATH = Path(".specguard/openapi.json")
 DEFAULT_FAIL_ON: frozenset[Compatibility] = frozenset({Compatibility.BREAKING})
 DEFAULT_FORMAT = "terminal"
-VALID_FORMATS: frozenset[str] = frozenset({"terminal", "json"})
+VALID_FORMATS: frozenset[str] = frozenset({"terminal", "json", "markdown"})
 _ALLOWED_CONFIG_KEYS: frozenset[str] = frozenset(
     {"app", "spec", "baseline", "fail_on", "format"}
 )

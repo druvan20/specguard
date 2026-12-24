@@ -70,7 +70,7 @@ specguard check --spec openapi.json --fail-on breaking,unknown
 | `--app` | FastAPI application target (`module:app`). Requires `specguard[fastapi]`. |
 | `--spec` | Static OpenAPI JSON file (works without FastAPI installed). |
 | `--baseline` | Baseline OpenAPI JSON path. |
-| `--format` | Output format: `terminal` (default) or `json`. |
+| `--format` | Output format: `terminal` (default), `json`, or `markdown`. |
 | `--fail-on` | Comma-separated classifications to fail on (`breaking`, `unknown`, `compatible`, `informational`), or `none`. |
 | `--output` | Write the report to a file path instead of stdout. |
 | `--config` | Path to `pyproject.toml`. |
@@ -125,3 +125,20 @@ The four classifications (`breaking`, `compatible`, `informational`, `unknown`) 
   }
 }
 ```
+
+## GitHub Actions Integration (`action.yml`)
+
+SpecGuard provides a reusable composite GitHub Action at `action.yml`:
+
+```yaml
+- name: Check API contract compatibility
+  uses: druvan20/specguard@main
+  with:
+    spec: openapi.json
+    baseline: .specguard/openapi.json
+    format: markdown
+    fail-on: breaking
+    write-summary: "true"
+```
+
+When `format` is `markdown` and `write-summary` is `"true"`, the generated report is appended to `$GITHUB_STEP_SUMMARY`.

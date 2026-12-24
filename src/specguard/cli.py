@@ -21,7 +21,7 @@ from specguard.config import (
 )
 from specguard.extractor import extract_spec
 from specguard.models import SpecGuardError
-from specguard.reporter import render_json, render_terminal
+from specguard.reporter import render_json, render_markdown, render_terminal
 from specguard.rules import evaluate_changes
 from specguard.snapshot import load_snapshot, save_snapshot
 
@@ -219,7 +219,7 @@ def check(
     ] = None,
     output_format: Annotated[
         str | None,
-        typer.Option("--format", help="Output format: terminal or json."),
+        typer.Option("--format", help="Output format: terminal, json, or markdown."),
     ] = None,
     fail_on: Annotated[
         str | None,
@@ -268,6 +268,8 @@ def check(
 
         if cfg.format == "json":
             rendered = render_json(result)
+        elif cfg.format == "markdown":
+            rendered = render_markdown(result)
         elif cfg.format == DEFAULT_FORMAT:
             use_color = _use_color() and output is None
             rendered = render_terminal(result, use_color=use_color)

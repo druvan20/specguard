@@ -1,0 +1,96 @@
+name: "SpecGuard API Contract Check"
+description: "Compare an OpenAPI specification against a baseline and detect potentially breaking API changes."
+
+inputs:
+  app:
+    description: "FastAPI application target (e.g., app.main:app). Requires install-fastapi: 'true'."
+    required: false
+    default: ""
+  spec:
+    description: "Path to a static OpenAPI JSON file."
+    required: false
+    default: ""
+  baseline:
+    description: "Path to the baseline OpenAPI JSON snapshot."
+    required: false
+    default: ".specguard/openapi.json"
+  format:
+    description: "Report format: terminal, json, or markdown."
+    required: false
+    default: "markdown"
+  fail-on:
+    description: "Comma-separated classifications that fail CI (or 'none')."
+    required: false
+    default: "breaking"
+  report-path:
+    description: "Path to write the generated report file."
+    required: false
+    default: "specguard-report.md"
+  install-fastapi:
+    description: "Install optional FastAPI/Pydantic extra ('true' or 'false')."
+    required: false
+    default: "false"
+  python-version:
+    description: "Python version to use for running SpecGuard."
+    required: false
+    default: "3.12"
+  write-summary:
+    description: "Append Markdown report to GITHUB_STEP_SUMMARY when format is markdown."
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: "Exit code returned by specguard check (0, 1, or 2)."
+    value: ${{ steps.check.outputs.exit-code }}
+  report-path:
+    description: "Path to the generated report file."
+    value: ${{ inputs.report-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install SpecGuard
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        if [ "${{ inputs.install-fastapi }}" = "true" ]; then
+          python -m pip install "${{ github.action_path }}[fastapi]"
+        else
+          python -m pip install "${{ github.action_path }}"
+        fi
+
+    - name: Run SpecGuard check
+      id: check
+      shell: bash
+      run: |
+        ARGS=(
+          --baseline "${{ inputs.baseline }}"
+          --format "${{ inputs.format }}"
+          --fail-on "${{ inputs.fail-on }}"
+          --output "${{ inputs.report-path }}"
+        )
+        if [ -n "${{ inputs.app }}" ]; then
+          ARGS+=(--app "${{ inputs.app }}")
+        fi
+        if [ -n "${{ inputs.spec }}" ]; then
+          ARGS+=(--spec "${{ inputs.spec }}")
+        fi
+
+        set +e
+        specguard check "${ARGS[@]}"
+        EXIT_CODE=$?
+        set -e
+
+        echo "exit-code=${EXIT_CODE}" >> "${GITHUB_OUTPUT}"
+
+        if [ "${{ inputs.write-summary }}" = "true" ] && [ "${{ inputs.format }}" = "markdown" ] && [ -f "${{ inputs.report-path }}" ]; then
+          cat "${{ inputs.report-path }}" >> "${GITHUB_STEP_SUMMARY}"
+        fi
+
+        exit "${EXIT_CODE}"

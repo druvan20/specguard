@@ -113,3 +113,63 @@ def render_json(result: CheckResult) -> str:
     """Render a deterministic, versioned JSON report."""
     payload = result_to_dict(result)
     return json.dumps(payload, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+
+
+def _escape_md_cell(value: str) -> str:
+    return value.replace("|", "\\|").replace("\n", " ")
+
+
+def render_markdown(result: CheckResult) -> str:
+    """Render a GitHub-flavored Markdown report for PR comments and job summaries."""
+    status = "PASSED" if result.summary.passed else "FAILED"
+    counts = result.summary.counts
+    fail_on_display = (
+        ", ".join(f"`{item.value}`" for item in sorted(result.summary.fail_on))
+        or "`none`"
+    )
+
+    lines: list[str] = [
+        f"## SpecGuard Contract Check — {status}",
+        "",
+        f"- **Baseline:** `{result.baseline_source}`",
+        f"- **Current:** `{result.current_source}`",
+        f"- **Fail on:** {fail_on_display}",
+        "",
+        "| Classification | Count |",
+        "| :--- | ---: |",
+        f"| Breaking | {counts.get('breaking', 0)} |",
+        f"| Unknown | {counts.get('unknown', 0)} |",
+        f"| Compatible | {counts.get('compatible', 0)} |",
+        f"| Informational | {counts.get('informational', 0)} |",
+    ]
+
+    if not result.findings:
+        lines.extend(["", "No API contract changes detected."])
+    else:
+        for classification in _SECTION_ORDER:
+            group = [
+                item
+                for item in result.findings
+                if item.classification == classification
+            ]
+            if not group:
+                continue
+            lines.extend(
+                [
+                    "",
+                    f"### {classification.value.capitalize()} ({len(group)})",
+                    "",
+                    "| Rule | Location | Message | Assumption |",
+                    "| :--- | :--- | :--- | :--- |",
+                ]
+            )
+            for finding in group:
+                lines.append(
+                    "| "
+                    f"`{finding.rule_id}` | "
+                    f"`{_escape_md_cell(finding.location)}` | "
+                    f"{_escape_md_cell(finding.message)} | "
+                    f"{_escape_md_cell(finding.assumption)} |"
+                )
+
+    return "\n".join(lines) + "\n"

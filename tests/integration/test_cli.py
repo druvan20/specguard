@@ -246,3 +246,40 @@ def test_cli_missing_baseline_exits_2(tmp_path: Path) -> None:
     )
     assert result.exit_code == 2
     assert "Error:" in result.output
+
+
+def test_cli_check_markdown_output(tmp_path: Path) -> None:
+    baseline_path = _write_json(
+        tmp_path / "baseline.json",
+        {
+            "openapi": "3.1.0",
+            "paths": {"/old": {"get": {}}},
+        },
+    )
+    current_path = _write_json(
+        tmp_path / "current.json",
+        {
+            "openapi": "3.1.0",
+            "paths": {"/new": {"get": {}}},
+        },
+    )
+    report_path = tmp_path / "report.md"
+    result = runner.invoke(
+        app,
+        [
+            "check",
+            "--spec",
+            str(current_path),
+            "--baseline",
+            str(baseline_path),
+            "--format",
+            "markdown",
+            "--output",
+            str(report_path),
+        ],
+    )
+    assert result.exit_code == 1
+    content = report_path.read_text(encoding="utf-8")
+    assert "## SpecGuard Contract Check — FAILED" in content
+    assert "SG-OP-001" in content
+    assert "SG-OP-002" in content

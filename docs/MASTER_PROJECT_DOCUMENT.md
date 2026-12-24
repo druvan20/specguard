@@ -947,7 +947,7 @@ A developer can execute the complete SpecGuard workflow locally.
 
 ## Phase 6 — MVP Testing, Documentation and Release
 
-**Status: COMPLETED (commit pending)**
+**Status: COMPLETED**
 
 Objectives:
 
@@ -985,7 +985,7 @@ An independent developer can install SpecGuard, follow the quickstart and succes
 
 ## Phase 7 — GitHub Actions Integration
 
-**Status: POST-MVP**
+**Status: COMPLETED (commit pending)**
 
 Objectives:
 
@@ -994,6 +994,22 @@ Objectives:
 - PR summaries.
 - Git branch comparison.
 - Easier adoption.
+
+Completed:
+
+- Added `render_markdown` to `src/specguard/reporter.py` (summary table, grouped findings, pipe escaping, explicit assumptions).
+- Added `"markdown"` to `VALID_FORMATS` in `src/specguard/config.py` and wired `--format markdown` in `src/specguard/cli.py`.
+- Added reusable composite GitHub Action `action.yml` (inputs, `exit-code`/`report-path` outputs, `$GITHUB_STEP_SUMMARY` integration).
+- Updated `docs/cli.md` with `--format markdown` and GitHub Action usage.
+- Added unit & CLI tests (`test_render_markdown_*`, `test_cli_check_markdown_output`).
+- Remaining post-MVP enhancement: direct Git branch ref comparison (`origin/main`).
+
+Verified:
+
+- `action.yml` YAML validated via `yaml.safe_load`
+- `pytest -q`: `88 passed in 1.72s`
+- `ruff check .`: `All checks passed!`
+- `ruff format --check .`: `38 files already formatted`
 
 ## Phase 8 — Advanced FastAPI and Pydantic Support
 
@@ -1199,7 +1215,10 @@ specguard/
 | Phase 5 commit | Complete |
 | Phase 6 docs, demo & release workflow | Complete |
 | End-to-end FastAPI demo verification | Passed (exit code `1` on v1→v2 break) |
-| Phase 6 commit | Pending |
+| Phase 6 commit | Complete |
+| Phase 7 Markdown reporter & composite Action | Complete |
+| Phase 7 tests (`88 passed total`) | Passed |
+| Phase 7 commit | Pending |
 
 ## 7.3 Git Information
 
@@ -1212,6 +1231,7 @@ Phase 2 commit: ee1c52d (feat: implement Phase 2 extraction and baseline snapsho
 Phase 3 commit: f220ae0 (feat: implement Phase 3 normalization and comparison engine)
 Phase 4 commit: d3d117a (feat: implement Phase 4 compatibility rules and classifier)
 Phase 5 commit: 1b6cd9d (feat: implement Phase 5 CLI and reporting)
+Phase 6 commit: a822e90 (docs: complete Phase 6 MVP docs, demo, and release workflow)
 Git version: 2.55.0.windows.3
 Git username: druvan20
 Git email: druvan20@users.noreply.github.com
@@ -1234,10 +1254,12 @@ Note: typer 0.29.5 installs pydantic 2.14.4 transitively, though SpecGuard core 
 setuptools editable build: Zero BuildBackendWarning messages
 TOML validation: PASSED
 YAML validation (ci.yml): PASSED (yaml.safe_load)
-pytest -v: 85 passed in 1.52s (including real FastAPI integration test with fastapi 0.168.4)
+pytest -v: 88 passed in 1.72s (including real FastAPI integration test with fastapi 0.168.4)
 specguard --version: specguard 0.1.0
 FastAPI demo end-to-end: 1 breaking (SG-SCHEMA-001), 1 compatible (SG-SCHEMA-003), exit code 1
 release.yml YAML validation: PASSED
+action.yml YAML validation: PASSED
+PyPI check (pypi.org/pypi/specguard/json): HTTP 404 (not currently published; note similar package `specguard-ci` exists using import name `specguard`)
 ruff check .: All checks passed!
 ruff format --check .: 38 files already formatted
 git diff --check: PASSED
@@ -1246,15 +1268,15 @@ Ignored paths verified: .venv/, .pytest_cache/, .ruff_cache/
 
 ## 7.5 Current Task — Resume Here
 
-**Active phase:** Phase 6 completed (awaiting review and commit) — **MVP `v0.1.0` complete!**
+**Active phase:** Phase 7 completed (awaiting review and commit).
 
-**Last completed task:** Phase 6 — Created community docs, CLI/rules references, FastAPI demo, release workflow, and updated `README.md`.
+**Last completed task:** Phase 7 — Implemented Markdown reporter, `--format markdown`, and reusable composite GitHub Action `action.yml`.
 
 **Next task:**
 
-1. Review and commit Phase 6 changes (once authorized).
-2. Connect GitHub remote (when ready), verify cross-platform CI, check `specguard` name availability on PyPI, and tag `v0.1.0`.
-3. Post-MVP: **Phase 7 — GitHub Actions Integration** (Markdown reporter, reusable Action, Git ref comparison).
+1. Review and commit Phase 7 changes (once authorized).
+2. Confirm GitHub repository name and visibility (public/private) for `druvan20`, create/connect remote, push `main`, and verify live CI across Python `3.11`, `3.12`, and `3.13`.
+3. Confirm final PyPI package name (`specguard` vs. a distinct name like `specguard-openapi` to avoid confusion with `specguard-ci`) before tagging `v0.1.0`.
 
 ## 7.6 Pending Decisions
 
