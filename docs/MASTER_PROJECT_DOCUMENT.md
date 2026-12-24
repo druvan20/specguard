@@ -812,7 +812,7 @@ Phase 1 Definition of Done:
 
 ## Phase 2 — OpenAPI Extraction and Baseline Management
 
-**Status: COMPLETED (commit pending)**
+**Status: COMPLETED**
 
 Objectives:
 
@@ -849,7 +849,7 @@ A developer can extract a valid OpenAPI document and save or reload a determinis
 
 ## Phase 3 — OpenAPI Normalization and Comparison Engine
 
-**Status: NOT STARTED**
+**Status: COMPLETED (commit pending)**
 
 Objectives:
 
@@ -861,17 +861,16 @@ Objectives:
 - Compare request and response schemas.
 - Handle nested properties.
 
-Planned module:
+Created modules & tests:
 
-- analyzer.py
+- `src/specguard/analyzer.py` (`Change` dataclass, `RefResolver` with lazy lookup/memoization/cycle detection/depth limit `DEFAULT_MAX_REF_DEPTH = 32`, `normalize_nullable_schema`, `normalize_path_template`, `compare_specs`)
+- `tests/unit/test_analyzer.py` (identical specs, 3.0/3.1 nullable equivalence, path parameter renames, path/op add/remove, request/response schema diffs, self-referential cyclic models, broken `$ref`, and depth-limit guard)
 
-Important requirements:
+Verified:
 
-- Cycle detection.
-- Memoization.
-- Bounded traversal.
-- No uncontrolled recursive expansion.
-- Identical specs produce zero findings.
+- `pytest`: `49 passed in 1.41s`
+- `ruff check .`: `All checks passed!`
+- `ruff format --check .`: `19 files already formatted`
 
 Definition of Done:
 
@@ -1098,6 +1097,7 @@ specguard/
 ├── src/
 │   └── specguard/
 │       ├── __init__.py
+│       ├── analyzer.py
 │       ├── config.py
 │       ├── extractor.py
 │       ├── models.py
@@ -1108,6 +1108,7 @@ specguard/
 │   ├── integration/
 │   │   └── test_fastapi_extraction.py
 │   ├── unit/
+│   │   ├── test_analyzer.py
 │   │   ├── test_config.py
 │   │   ├── test_extractor.py
 │   │   └── test_snapshot.py
@@ -1139,6 +1140,9 @@ specguard/
 | Phase 2 implementation (models, config, extractor, snapshot) | Complete |
 | Phase 2 unit & integration tests | Passed (42 passed) |
 | Phase 2 commit | Complete |
+| Phase 3 implementation (`analyzer.py`) | Complete |
+| Phase 3 unit tests (`test_analyzer.py`) | Passed (49 passed total) |
+| Phase 3 commit | Pending |
 
 ## 7.3 Git Information
 
@@ -1147,6 +1151,7 @@ Branch: main
 Initial commit: 032bc6a (docs: finalize SpecGuard project blueprint)
 Phase 1 commit: 2871b8a (chore: complete Phase 1 project foundation and CI)
 Handoff doc commit: f82e731 (docs: add master project handoff document)
+Phase 2 commit: ee1c52d (feat: implement Phase 2 extraction and baseline snapshot management)
 Git version: 2.55.0.windows.3
 Git username: druvan20
 Git email: druvan20@users.noreply.github.com
@@ -1169,25 +1174,25 @@ Note: typer 0.29.5 installs pydantic 2.14.4 transitively, though SpecGuard core 
 setuptools editable build: Zero BuildBackendWarning messages
 TOML validation: PASSED
 YAML validation (ci.yml): PASSED (yaml.safe_load)
-pytest -v: 42 passed in 1.14s (including real FastAPI integration test with fastapi 0.168.4)
+pytest -v: 49 passed in 1.41s (including real FastAPI integration test with fastapi 0.168.4)
 ruff check .: All checks passed!
-ruff format --check .: 17 files already formatted
+ruff format --check .: 19 files already formatted
 git diff --check: PASSED
 Ignored paths verified: .venv/, .pytest_cache/, .ruff_cache/
 ```
 
 ## 7.5 Current Task — Resume Here
 
-**Active phase:** Phase 2 completed (awaiting review and commit) → Next: **Phase 3 — OpenAPI Normalization and Comparison Engine**.
+**Active phase:** Phase 3 completed (awaiting review and commit) → Next: **Phase 4 — Compatibility Rules and Classification**.
 
-**Last completed task:** Phase 2 — Implemented `models.py`, `config.py`, `extractor.py`, `snapshot.py`, and their unit/integration tests.
+**Last completed task:** Phase 3 — Implemented `src/specguard/analyzer.py` and `tests/unit/test_analyzer.py`.
 
 **Next task:**
 
-1. Review and commit Phase 2 changes (once authorized).
-2. Begin **Phase 3** — Implement `src/specguard/analyzer.py` (lazy bounded `$ref` resolution with cycle detection and memoization, OpenAPI 3.1/3.0 nullable canonicalization, structural alignment of paths/operations/parameters/request bodies/responses/schemas) with unit tests in `tests/unit/test_analyzer.py`.
+1. Review and commit Phase 3 changes (once authorized).
+2. Begin **Phase 4** — Implement `src/specguard/rules/` (`__init__.py`, `operations.py`, `parameters.py`, `schemas.py`), `src/specguard/classifier.py`, and unit tests.
 
-**Important:** Do not skip Phase 3 verification or jump ahead to Phase 4.
+**Important:** Do not skip Phase 4 verification or jump ahead to Phase 5.
 
 ## 7.6 Pending Decisions
 
