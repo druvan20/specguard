@@ -5,7 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - Unreleased
+## [0.1.1] - 2026-12-24
+
+### Fixed
+- **Path parameter rename pairing (`analyzer.py`):** Paired renamed `path` parameters via `path_param_rename_map` so renaming `/orders/{order_id}` → `/orders/{id}` emits only `SG-OP-003` (`unknown`) without spurious `SG-PARAM-002` / `SG-PARAM-001` breaking findings. Type and requiredness changes on renamed path parameters remain detected.
+
+## [0.1.0] - 2026-12-24
 
 ### Added
 - **Core models & errors (`models.py`):** Standard-library `dataclass` models (`SpecDocument`, `RuleInfo`, `Finding`, `CheckSummary`, `CheckResult`), non-hierarchical `Compatibility` `StrEnum` (`breaking`, `compatible`, `informational`, `unknown`), and `SpecGuardError` hierarchy.
