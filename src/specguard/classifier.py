@@ -60,10 +60,16 @@ def build_check_result(
     baseline_source: str,
     current_source: str,
     fail_on: frozenset[Compatibility],
+    ignore: frozenset[str] = frozenset(),
     schema_version: str = REPORT_SCHEMA_VERSION,
 ) -> CheckResult:
     """Construct a deterministic ``CheckResult`` from rule findings."""
-    ordered = sort_findings(findings)
+    filtered = (
+        [item for item in findings if item.rule_id.upper() not in ignore]
+        if ignore
+        else findings
+    )
+    ordered = sort_findings(filtered)
     summary = summarize_findings(ordered, fail_on=fail_on)
     return CheckResult(
         schema_version=schema_version,
