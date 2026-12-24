@@ -1,0 +1,26 @@
+site_name: SpecGuard
+site_description: FastAPI-first API contract regression and compatibility toolkit.
+site_url: https://druvan20.github.io/specguard/
+repo_url: https://github.com/druvan20/specguard
+repo_name: druvan20/specguard
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+    - search.suggest
+    - search.highlight
+
+nav:
+  - Home: index.md
+  - User Guide:
+      - CLI Reference: cli.md
+      - Compatibility Rules: rules.md
+  - Project & Architecture:
+      - Overview: PROJECT_OVERVIEW.md
+      - Requirements: REQUIREMENTS.md
+      - Architecture: ARCHITECTURE.md
+      - Repository Structure: PROJECT_STRUCTURE.md
+      - Roadmap: ROADMAP.md
+      - Master Project Document: MASTER_PROJECT_DOCUMENT.md
