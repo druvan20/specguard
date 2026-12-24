@@ -3,24 +3,72 @@ site_description: FastAPI-first API contract regression and compatibility toolki
 site_url: https://druvan20.github.io/specguard/
 repo_url: https://github.com/druvan20/specguard
 repo_name: druvan20/specguard
+copyright: Copyright &copy; 2026 SpecGuard contributors
 
 theme:
   name: material
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
   features:
+    - navigation.tabs
     - navigation.sections
+    - navigation.instant
+    - navigation.top
+    - navigation.footer
     - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
     - search.suggest
     - search.highlight
 
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - tables
+  - toc:
+      permalink: true
+
 nav:
-  - Home: index.md
+  - Getting Started:
+      - Introduction: index.md
   - User Guide:
       - CLI Reference: cli.md
       - Compatibility Rules: rules.md
-  - Project & Architecture:
+  - Architecture:
       - Overview: PROJECT_OVERVIEW.md
       - Requirements: REQUIREMENTS.md
       - Architecture: ARCHITECTURE.md
       - Repository Structure: PROJECT_STRUCTURE.md
+  - Project:
       - Roadmap: ROADMAP.md
-      - Master Project Document: MASTER_PROJECT_DOCUMENT.md
