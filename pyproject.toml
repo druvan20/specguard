@@ -39,6 +39,9 @@ fastapi = [
 yaml = [
     "pyyaml>=6.0",
 ]
+docs = [
+    "mkdocs-material>=9.5",
+]
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",

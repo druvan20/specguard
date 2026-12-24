@@ -1034,7 +1034,7 @@ Completed so far:
 
 ## Phase 9 — Community and Ecosystem Growth
 
-**Status: POST-MVP**
+**Status: IN PROGRESS (branch `feat/mkdocs-site`)**
 
 Objectives:
 
@@ -1044,6 +1044,10 @@ Objectives:
 - External contributions.
 - Real-world test cases.
 - Feature development driven by user feedback.
+
+Completed so far:
+
+- Added `mkdocs.yml` (Material theme), `docs/index.md`, optional `specguard[docs]` extra in `pyproject.toml`, and `.github/workflows/docs.yml` (GitHub Pages deployment on `main`).
 
 ---
 
