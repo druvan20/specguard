@@ -584,8 +584,11 @@ specguard/
 │
 ├── .gitattributes
 ├── .gitignore
+├── CHANGELOG.md
+├── CONTRIBUTING.md
 ├── LICENSE
 ├── README.md
+├── SECURITY.md
 └── pyproject.toml
 ```
 
@@ -913,7 +916,7 @@ Every MVP rule has documented assumptions, stable identifiers and positive/negat
 
 ## Phase 5 — CLI and Reporting
 
-**Status: COMPLETED (commit pending)**
+**Status: COMPLETED**
 
 Objectives:
 
@@ -944,7 +947,7 @@ A developer can execute the complete SpecGuard workflow locally.
 
 ## Phase 6 — MVP Testing, Documentation and Release
 
-**Status: NOT STARTED**
+**Status: COMPLETED (commit pending)**
 
 Objectives:
 
@@ -957,15 +960,24 @@ Objectives:
 - Validate installation on supported platforms.
 - Prepare v0.1.0.
 
-Deliverables:
+Deliverables created/updated:
 
-- CONTRIBUTING.md
-- SECURITY.md
-- CHANGELOG.md
-- docs/cli.md
-- docs/rules.md
-- examples/fastapi-demo/
-- Release automation.
+- `CONTRIBUTING.md`
+- `SECURITY.md`
+- `CHANGELOG.md`
+- `docs/cli.md`
+- `docs/rules.md`
+- `examples/fastapi-demo/` (`app_v1.py`, `app_v2.py`, `README.md`)
+- `README.md` (updated for `v0.1.0` MVP)
+- `.github/workflows/release.yml` (PyPI Trusted Publishing / OIDC on `v*` tags)
+
+Verified:
+
+- `release.yml` YAML syntax validated via `yaml.safe_load` (`Jobs: ['build', 'publish-pypi']`)
+- End-to-end FastAPI demo check: `snapshot` (`app_v1:app`) → `check` (`app_v2:app`) reported `1 breaking (SG-SCHEMA-001)`, `1 compatible (SG-SCHEMA-003)`, `Result: FAILED`, `DEMO_EXIT_CODE=1`
+- `pytest -q`: `85 passed in 1.52s`
+- `ruff check .`: `All checks passed!`
+- `ruff format --check .`: `38 files already formatted`
 
 Definition of Done:
 
@@ -1099,14 +1111,22 @@ Update it after every completed milestone.
 specguard/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml
+│       ├── ci.yml
+│       └── release.yml
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── MASTER_PROJECT_DOCUMENT.md
 │   ├── PROJECT_OVERVIEW.md
 │   ├── PROJECT_STRUCTURE.md
 │   ├── REQUIREMENTS.md
-│   └── ROADMAP.md
+│   ├── ROADMAP.md
+│   ├── cli.md
+│   └── rules.md
+├── examples/
+│   └── fastapi-demo/
+│       ├── README.md
+│       ├── app_v1.py
+│       └── app_v2.py
 ├── src/
 │   └── specguard/
 │       ├── __init__.py
@@ -1140,8 +1160,11 @@ specguard/
 │   └── test_package.py
 ├── .gitattributes
 ├── .gitignore
+├── CHANGELOG.md
+├── CONTRIBUTING.md
 ├── LICENSE
 ├── README.md
+├── SECURITY.md
 └── pyproject.toml
 ```
 
@@ -1173,7 +1196,10 @@ specguard/
 | Phase 4 commit | Complete |
 | Phase 5 implementation (`reporter.py`, `cli.py`, script entrypoint) | Complete |
 | Phase 5 unit & CLI integration tests | Passed (85 passed total) |
-| Phase 5 commit | Pending |
+| Phase 5 commit | Complete |
+| Phase 6 docs, demo & release workflow | Complete |
+| End-to-end FastAPI demo verification | Passed (exit code `1` on v1→v2 break) |
+| Phase 6 commit | Pending |
 
 ## 7.3 Git Information
 
@@ -1185,6 +1211,7 @@ Handoff doc commit: f82e731 (docs: add master project handoff document)
 Phase 2 commit: ee1c52d (feat: implement Phase 2 extraction and baseline snapshot management)
 Phase 3 commit: f220ae0 (feat: implement Phase 3 normalization and comparison engine)
 Phase 4 commit: d3d117a (feat: implement Phase 4 compatibility rules and classifier)
+Phase 5 commit: 1b6cd9d (feat: implement Phase 5 CLI and reporting)
 Git version: 2.55.0.windows.3
 Git username: druvan20
 Git email: druvan20@users.noreply.github.com
@@ -1209,22 +1236,25 @@ TOML validation: PASSED
 YAML validation (ci.yml): PASSED (yaml.safe_load)
 pytest -v: 85 passed in 1.52s (including real FastAPI integration test with fastapi 0.168.4)
 specguard --version: specguard 0.1.0
+FastAPI demo end-to-end: 1 breaking (SG-SCHEMA-001), 1 compatible (SG-SCHEMA-003), exit code 1
+release.yml YAML validation: PASSED
 ruff check .: All checks passed!
-ruff format --check .: 30 files already formatted
+ruff format --check .: 38 files already formatted
 git diff --check: PASSED
 Ignored paths verified: .venv/, .pytest_cache/, .ruff_cache/
 ```
 
 ## 7.5 Current Task — Resume Here
 
-**Active phase:** Phase 5 completed (awaiting review and commit) → Next: **Phase 6 — MVP Testing, Documentation and Release**.
+**Active phase:** Phase 6 completed (awaiting review and commit) — **MVP `v0.1.0` complete!**
 
-**Last completed task:** Phase 5 — Implemented `src/specguard/reporter.py`, `src/specguard/cli.py`, `[project.scripts]` in `pyproject.toml`, and unit/CLI integration tests.
+**Last completed task:** Phase 6 — Created community docs, CLI/rules references, FastAPI demo, release workflow, and updated `README.md`.
 
 **Next task:**
 
-1. Review and commit Phase 5 changes (once authorized).
-2. Begin **Phase 6** — Add `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/cli.md`, `docs/rules.md`, `examples/fastapi-demo/`, update `README.md`, and add `.github/workflows/release.yml`.
+1. Review and commit Phase 6 changes (once authorized).
+2. Connect GitHub remote (when ready), verify cross-platform CI, check `specguard` name availability on PyPI, and tag `v0.1.0`.
+3. Post-MVP: **Phase 7 — GitHub Actions Integration** (Markdown reporter, reusable Action, Git ref comparison).
 
 ## 7.6 Pending Decisions
 

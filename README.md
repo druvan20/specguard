@@ -6,29 +6,74 @@ SpecGuard helps Python and FastAPI developers catch potentially breaking API cha
 
 ## Project Status
 
-**Phase 0 — Blueprint & Architecture (Pre-Implementation)**
+**v0.1.0 MVP — Ready for Final Review**
 
-This repository currently contains project planning and architecture documentation only. No application code, CLI commands, or installable packages have been implemented yet.
+Core extraction, baseline snapshots, bounded OpenAPI normalization, context-aware compatibility rules, reporting, and the `specguard` CLI are implemented and tested.
 
-## Planned Capabilities
+## Installation
 
-- **Extract** OpenAPI specifications from local FastAPI applications (optional extra) or load pre-generated JSON spec files standalone.
-- **Snapshot** baseline API contracts as deterministic JSON files (default: `.specguard/openapi.json`; YAML post-MVP).
-- **Compare** current specs against baselines across paths, HTTP methods, parameters, request bodies, responses, and schemas.
-- **Classify** changes as `breaking`, `compatible`, `informational`, or `unknown` with developer-friendly explanations.
-- **Report** results via terminal output, structured JSON, and (post-MVP) Markdown for pull requests.
-- **Integrate** with CI/CD pipelines using predictable exit codes and GitHub Actions.
+Static OpenAPI JSON comparison works **without** FastAPI installed:
+
+```bash
+pip install specguard
+```
+
+To extract OpenAPI specs directly from a local FastAPI app (`--app module:app`), install the optional extra:
+
+```bash
+pip install "specguard[fastapi]"
+```
+
+## Quickstart
+
+```bash
+# 1. Initialize [tool.specguard] in pyproject.toml
+specguard init --app app.main:app
+
+# 2. Save a deterministic baseline (.specguard/openapi.json)
+specguard snapshot --app app.main:app
+
+# 3. After modifying your API, check compatibility
+specguard check --app app.main:app
+```
+
+For static JSON specs (no FastAPI import required):
+
+```bash
+specguard snapshot --spec openapi_v1.json
+specguard check --spec openapi_v2.json --format json --fail-on breaking,unknown
+```
+
+## Exit Codes
+
+- `0` — Passed (no findings matched `--fail-on`).
+- `1` — One or more findings matched `--fail-on` (default: `breaking`).
+- `2` — Operational, configuration, snapshot, or extraction error.
+
+## Key Features
+
+- **Optional FastAPI dependency:** Static `--spec` comparison works standalone.
+- **Deterministic baselines:** Sorted UTF-8 LF JSON snapshots (default: `.specguard/openapi.json`).
+- **Safe, bounded `$ref` handling:** Lazy traversal with memoization, cycle detection, and depth limit.
+- **OpenAPI 3.1 primary, 3.0 best-effort:** Canonicalizes Pydantic v2 `anyOf` null unions and `nullable: true`.
+- **Context-aware classifications:** `breaking`, `compatible`, `informational`, and `unknown` with explicit assumptions.
+- **Accessible reports:** `NO_COLOR`-friendly terminal output and versioned JSON (`schema_version = "1.0"`).
 
 ## Documentation
 
 | Document | Description |
 | :--- | :--- |
-| [Project Overview](docs/PROJECT_OVERVIEW.md) | Vision, problem statement, positioning, target users, and design principles. |
-| [Requirements](docs/REQUIREMENTS.md) | Functional and non-functional requirements, refined CLI design, and CI exit codes. |
-| [Architecture](docs/ARCHITECTURE.md) | Component design, Mermaid diagrams, build-vs-integrate analysis, risks, and trade-offs. |
-| [Project Structure](docs/PROJECT_STRUCTURE.md) | Proposed repository layout distinguishing MVP from post-MVP files. |
-| [Roadmap](docs/ROADMAP.md) | Phased development plan with deliverables, testing requirements, and exit criteria. |
+| [CLI Reference](docs/cli.md) | Commands, flags, configuration, `--fail-on` semantics, and JSON schema. |
+| [Rules Catalog](docs/rules.md) | All 17 MVP compatibility rules (`SG-OP-*`, `SG-PARAM-*`, `SG-SCHEMA-*`). |
+| [FastAPI Demo](examples/fastapi-demo/README.md) | End-to-end v1 → v2 contract regression walkthrough. |
+| [Project Overview](docs/PROJECT_OVERVIEW.md) | Vision, problem statement, positioning, and design principles. |
+| [Requirements](docs/REQUIREMENTS.md) | Functional and non-functional requirements. |
+| [Architecture](docs/ARCHITECTURE.md) | Component design, Mermaid diagram, and finalized trade-offs. |
+| [Roadmap](docs/ROADMAP.md) | Phased development plan. |
+| [Contributing](CONTRIBUTING.md) | Local dev setup, checks, and adding compatibility rules. |
+| [Security](SECURITY.md) | Vulnerability reporting and safe usage guidelines. |
+| [Changelog](CHANGELOG.md) | Release history. |
 
 ## License
 
-Planned license: **MIT** (license file to be added in Phase 1).
+[MIT](LICENSE)
