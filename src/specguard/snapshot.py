@@ -8,13 +8,41 @@ from pathlib import Path
 from typing import Any
 
 from specguard.config import DEFAULT_BASELINE_PATH
-from specguard.extractor import validate_openapi_spec
+from specguard.extractor import (
+    is_yaml_path,
+    parse_spec_text,
+    validate_openapi_spec,
+)
 from specguard.models import ExtractionError, SnapshotError, SpecDocument
 
 
 def serialize_spec(spec: dict[str, Any]) -> str:
     """Serialize an OpenAPI dictionary into deterministic UTF-8 JSON."""
     return json.dumps(spec, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+
+
+def serialize_yaml(spec: dict[str, Any]) -> str:
+    """Serialize an OpenAPI dictionary into deterministic UTF-8 YAML."""
+    try:
+        import yaml
+    except ImportError as exc:
+        raise SnapshotError(
+            "PyYAML is not installed. Install the optional extra with: "
+            'pip install "specguard[yaml]" — or save baselines as .json files.'
+        ) from exc
+
+    try:
+        rendered = yaml.safe_dump(
+            spec,
+            sort_keys=True,
+            allow_unicode=True,
+            default_flow_style=False,
+        )
+    except (TypeError, ValueError, yaml.YAMLError) as exc:
+        raise SnapshotError(
+            f"Failed to serialize OpenAPI baseline to YAML: {exc}"
+        ) from exc
+    return rendered if rendered.endswith("\n") else f"{rendered}\n"
 
 
 def save_snapshot(
@@ -38,11 +66,15 @@ def save_snapshot(
             )
 
     try:
-        serialized = serialize_spec(document.spec)
+        serialized = (
+            serialize_yaml(document.spec)
+            if is_yaml_path(target)
+            else serialize_spec(document.spec)
+        )
+    except SnapshotError:
+        raise
     except (TypeError, ValueError) as exc:
-        raise SnapshotError(
-            f"Failed to serialize OpenAPI baseline to JSON: {exc}"
-        ) from exc
+        raise SnapshotError(f"Failed to serialize OpenAPI baseline: {exc}") from exc
 
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -72,13 +104,7 @@ def load_snapshot(path: str | Path = DEFAULT_BASELINE_PATH) -> SpecDocument:
         ) from exc
 
     try:
-        data = json.loads(raw_text)
-    except json.JSONDecodeError as exc:
-        raise SnapshotError(
-            f"Invalid JSON in baseline snapshot {target}: {exc}"
-        ) from exc
-
-    try:
+        data = parse_spec_text(raw_text, path=target, source=str(target))
         return validate_openapi_spec(data, source=str(target))
     except ExtractionError as exc:
         raise SnapshotError(f"Invalid baseline snapshot: {exc}") from exc
@@ -119,13 +145,7 @@ def load_snapshot_from_git_ref(
         )
 
     try:
-        data = json.loads(completed.stdout)
-    except json.JSONDecodeError as exc:
-        raise SnapshotError(
-            f"Invalid JSON in baseline snapshot {source}: {exc}"
-        ) from exc
-
-    try:
+        data = parse_spec_text(completed.stdout, path=Path(posix_path), source=source)
         return validate_openapi_spec(data, source=source)
     except ExtractionError as exc:
         raise SnapshotError(f"Invalid baseline snapshot: {exc}") from exc
