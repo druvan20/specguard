@@ -127,23 +127,27 @@ def load_spec_file(path: str | Path) -> SpecDocument:
     return validate_openapi_spec(data, source=str(spec_path))
 
 
-def _parse_app_target(target: str) -> tuple[str, str]:
+def _parse_app_target(target: str) -> tuple[str, str, bool]:
     if not isinstance(target, str) or ":" not in target:
         raise ExtractionError(
             f"Invalid application target {target!r}: expected 'module:attribute' "
-            "(for example, 'app.main:app')."
+            "(for example, 'app.main:app' or 'app.main:create_app')."
         )
 
     module_name, attr_name = target.split(":", maxsplit=1)
     module_name = module_name.strip()
     attr_name = attr_name.strip()
+    explicit_factory = False
+    if attr_name.endswith("()"):
+        explicit_factory = True
+        attr_name = attr_name[:-2].strip()
     if not module_name or not attr_name:
         raise ExtractionError(
             f"Invalid application target {target!r}: both module and attribute "
             "names must be non-empty (for example, 'app.main:app')."
         )
 
-    return module_name, attr_name
+    return module_name, attr_name, explicit_factory
 
 
 def extract_from_app(target: str) -> SpecDocument:
@@ -152,7 +156,7 @@ def extract_from_app(target: str) -> SpecDocument:
     Warning: importing ``module:app`` executes module-level Python code. Use
     ``load_spec_file`` (static ``--spec`` mode) in untrusted environments.
     """
-    module_name, attr_name = _parse_app_target(target)
+    module_name, attr_name, explicit_factory = _parse_app_target(target)
 
     if importlib.util.find_spec("fastapi") is None:
         raise ExtractionError(
@@ -190,11 +194,31 @@ def extract_from_app(target: str) -> SpecDocument:
             f"for target {target!r}."
         )
 
-    app_obj = getattr(module, attr_name)
-    openapi_method = getattr(app_obj, "openapi", None)
-    if not callable(openapi_method):
+    raw_obj = getattr(module, attr_name)
+    openapi_method = getattr(raw_obj, "openapi", None)
+    if callable(openapi_method):
+        if explicit_factory:
+            raise ExtractionError(
+                f"Target {target!r} already exposes '.openapi()' and is not an "
+                "application factory."
+            )
+        app_obj = raw_obj
+    elif callable(raw_obj):
+        try:
+            app_obj = raw_obj()
+        except Exception as exc:
+            raise ExtractionError(
+                f"Failed to invoke application factory {target!r}: {exc}"
+            ) from exc
+        openapi_method = getattr(app_obj, "openapi", None)
+        if not callable(openapi_method):
+            raise ExtractionError(
+                f"Application factory {target!r} did not return a valid FastAPI "
+                "application (missing callable '.openapi()' method)."
+            )
+    else:
         raise ExtractionError(
-            f"Object {target!r} is not a valid FastAPI application "
+            f"Object {target!r} is not a valid FastAPI application or factory "
             "(missing callable '.openapi()' method)."
         )
 
