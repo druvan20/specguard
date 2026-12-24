@@ -151,3 +151,62 @@ def test_extract_spec_requires_exactly_one_source() -> None:
     doc = extract_spec(spec=FIXTURES_DIR / "minimal_openapi_31.json")
     assert doc.openapi_version == "3.1.0"
     assert isinstance(doc.spec, dict)
+
+
+def test_extract_from_app_supports_factories_and_preserves_callable_apps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        importlib.util,
+        "find_spec",
+        lambda name: object() if name == "fastapi" else None,
+    )
+    monkeypatch.chdir(tmp_path)
+
+    factory_mod = tmp_path / "factory_sg.py"
+    factory_mod.write_text(
+        """
+class CallableApp:
+    def __call__(self):
+        raise AssertionError("ASGI app must not be invoked as a factory")
+
+    def openapi(self):
+        return {"openapi": "3.1.0", "paths": {"/callable": {}}}
+
+
+app = CallableApp()
+
+
+def create_app():
+    return CallableApp()
+
+
+def broken_factory():
+    raise RuntimeError("factory boom")
+
+
+def bad_return_factory():
+    return object()
+""".strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    # ASGI-callable app instance is NOT called as a factory.
+    app_doc = extract_from_app("factory_sg:app")
+    assert "/callable" in app_doc.spec["paths"]
+
+    # Explicit factory syntax on an already-constructed app fails clearly.
+    with pytest.raises(ExtractionError, match="already exposes"):
+        extract_from_app("factory_sg:app()")
+
+    # Both module:create_app and module:create_app() work.
+    for ref in ("factory_sg:create_app", "factory_sg:create_app()"):
+        doc = extract_from_app(ref)
+        assert "/callable" in doc.spec["paths"]
+
+    with pytest.raises(ExtractionError, match="Failed to invoke application factory"):
+        extract_from_app("factory_sg:broken_factory")
+
+    with pytest.raises(ExtractionError, match="did not return a valid FastAPI"):
+        extract_from_app("factory_sg:bad_return_factory")

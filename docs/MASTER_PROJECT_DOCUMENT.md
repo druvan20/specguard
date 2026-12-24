@@ -1028,8 +1028,9 @@ Objectives:
 Completed so far:
 
 - Optional `specguard[yaml]` extra (`pyyaml>=6.0`) in `pyproject.toml`.
-- Safe lazy YAML loading/serialization (`yaml.safe_load` / `yaml.safe_dump`) in `extractor.py` and `snapshot.py` (including Git-ref snapshots), keeping JSON standalone.
-- Unit tests in `tests/unit/test_yaml_support.py`.
+- Safe lazy YAML loading/serialization (`_build_yaml12_safe_loader` / `yaml.safe_dump`) in `extractor.py` and `snapshot.py` (merged in PR #2, `b726d6b`).
+- Zero-argument FastAPI application factory extraction (`module:create_app` / `module:create_app()`) on branch `feat/app-factory`.
+- Unit and integration tests in `tests/unit/test_yaml_support.py`, `tests/unit/test_extractor.py`, and `tests/integration/test_fastapi_extraction.py`.
 
 ## Phase 9 — Community and Ecosystem Growth
 

@@ -46,3 +46,31 @@ def get_item(item_id: int) -> Item:
     save_snapshot(doc, baseline)
     reloaded = load_snapshot(baseline)
     assert reloaded.spec == doc.spec
+
+
+def test_extract_from_real_fastapi_factory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    factory_file = tmp_path / "demo_factory_sg.py"
+    factory_file.write_text(
+        """
+from fastapi import FastAPI
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="Factory API", version="0.1.0")
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+""".strip()
+        + "\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+
+    doc = extract_from_app("demo_factory_sg:create_app")
+    assert doc.openapi_version.startswith("3.")
+    assert "/health" in doc.spec["paths"]
