@@ -274,6 +274,7 @@ def check(
             baseline_source=baseline_doc.source,
             current_source=current_doc.source,
             fail_on=cfg.fail_on,
+            ignore=cfg.ignore,
         )
 
         if cfg.format == "json":

@@ -9,6 +9,7 @@ from typing import Any
 
 from specguard.config import DEFAULT_BASELINE_PATH
 from specguard.extractor import (
+    check_spec_byte_size,
     is_yaml_path,
     parse_spec_text,
     validate_openapi_spec,
@@ -97,7 +98,10 @@ def load_snapshot(path: str | Path = DEFAULT_BASELINE_PATH) -> SpecDocument:
         raise SnapshotError(f"Baseline snapshot path is not a file: {target}")
 
     try:
+        check_spec_byte_size(target.stat().st_size, source=str(target))
         raw_text = target.read_text(encoding="utf-8")
+    except ExtractionError as exc:
+        raise SnapshotError(str(exc)) from exc
     except OSError as exc:
         raise SnapshotError(
             f"Failed to read baseline snapshot {target}: {exc}"

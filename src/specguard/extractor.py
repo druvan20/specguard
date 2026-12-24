@@ -13,6 +13,48 @@ from typing import Any
 
 from specguard.models import ExtractionError, SpecDocument
 
+DEFAULT_MAX_SPEC_BYTES = 10 * 1024 * 1024  # 10 MiB
+DEFAULT_MAX_JSON_DEPTH = 128
+
+
+def check_json_depth(
+    data: Any,
+    *,
+    max_depth: int = DEFAULT_MAX_JSON_DEPTH,
+    source: str,
+) -> None:
+    """Iteratively verify JSON/YAML nesting depth to prevent stack exhaustion."""
+    stack: list[tuple[Any, int]] = [(data, 1)]
+    while stack:
+        node, depth = stack.pop()
+        if depth > max_depth:
+            raise ExtractionError(
+                f"OpenAPI specification from {source} exceeds maximum nesting "
+                f"depth ({max_depth})."
+            )
+        if isinstance(node, dict):
+            for value in node.values():
+                if isinstance(value, (dict, list)):
+                    stack.append((value, depth + 1))
+        elif isinstance(node, list):
+            for item in node:
+                if isinstance(item, (dict, list)):
+                    stack.append((item, depth + 1))
+
+
+def check_spec_byte_size(
+    size_bytes: int,
+    *,
+    max_bytes: int = DEFAULT_MAX_SPEC_BYTES,
+    source: str,
+) -> None:
+    """Reject oversized specification inputs before full parsing."""
+    if size_bytes > max_bytes:
+        raise ExtractionError(
+            f"OpenAPI specification {source} ({size_bytes} bytes) exceeds "
+            f"maximum allowed size ({max_bytes} bytes)."
+        )
+
 
 def validate_openapi_spec(data: Any, *, source: str) -> SpecDocument:
     """Validate basic OpenAPI 3.x document structure and return a ``SpecDocument``."""
@@ -53,6 +95,8 @@ def validate_openapi_spec(data: Any, *, source: str) -> SpecDocument:
             f"Invalid OpenAPI specification from {source}: "
             "'webhooks' must be an object."
         )
+
+    check_json_depth(data, source=source)
 
     return SpecDocument(spec=data, openapi_version=version, source=source)
 
@@ -118,7 +162,10 @@ def load_spec_file(path: str | Path) -> SpecDocument:
         raise ExtractionError(f"OpenAPI specification path is not a file: {spec_path}")
 
     try:
+        check_spec_byte_size(spec_path.stat().st_size, source=str(spec_path))
         raw_text = spec_path.read_text(encoding="utf-8")
+    except ExtractionError:
+        raise
     except OSError as exc:
         raise ExtractionError(
             f"Failed to read OpenAPI specification file {spec_path}: {exc}"

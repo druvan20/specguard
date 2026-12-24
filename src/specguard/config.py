@@ -15,7 +15,7 @@ DEFAULT_FAIL_ON: frozenset[Compatibility] = frozenset({Compatibility.BREAKING})
 DEFAULT_FORMAT = "terminal"
 VALID_FORMATS: frozenset[str] = frozenset({"terminal", "json", "markdown"})
 _ALLOWED_CONFIG_KEYS: frozenset[str] = frozenset(
-    {"app", "spec", "baseline", "fail_on", "format"}
+    {"app", "spec", "baseline", "fail_on", "format", "ignore"}
 )
 
 
@@ -28,6 +28,7 @@ class SpecGuardConfig:
     baseline: Path = DEFAULT_BASELINE_PATH
     fail_on: frozenset[Compatibility] = DEFAULT_FAIL_ON
     format: str = DEFAULT_FORMAT
+    ignore: frozenset[str] = frozenset()
 
 
 def parse_fail_on(
@@ -103,6 +104,30 @@ def _parse_path(value: Any, *, key: str) -> Path:
     if isinstance(value, str) and value.strip():
         return Path(value.strip())
     raise ConfigError(f"Invalid '{key}' value: expected a non-empty path string.")
+
+
+def _parse_ignore(
+    raw: str | Sequence[str] | frozenset[str] | set[str],
+) -> frozenset[str]:
+    if isinstance(raw, (frozenset, set)):
+        if all(isinstance(item, str) and item.strip() for item in raw):
+            return frozenset(item.strip().upper() for item in raw)
+        raise ConfigError("Invalid 'ignore' value: expected non-empty rule ID strings.")
+    if isinstance(raw, str):
+        tokens = [token.strip().upper() for token in raw.split(",") if token.strip()]
+    elif isinstance(raw, Sequence):
+        tokens = []
+        for item in raw:
+            if not isinstance(item, str) or not item.strip():
+                raise ConfigError(
+                    f"Invalid 'ignore' entry {item!r}: expected a non-empty string."
+                )
+            tokens.append(item.strip().upper())
+    else:
+        raise ConfigError(
+            f"Invalid 'ignore' value {raw!r}: expected a string or list of strings."
+        )
+    return frozenset(tokens)
 
 
 def _parse_format(value: Any) -> str:
@@ -185,6 +210,7 @@ def load_config(
     output_format = (
         _parse_format(merged["format"]) if "format" in merged else DEFAULT_FORMAT
     )
+    ignore = _parse_ignore(merged["ignore"]) if "ignore" in merged else frozenset()
 
     return SpecGuardConfig(
         app=app,
@@ -192,4 +218,5 @@ def load_config(
         baseline=baseline,
         fail_on=fail_on,
         format=output_format,
+        ignore=ignore,
     )

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from specguard.analyzer import Change
 from specguard.models import Compatibility, Finding, RuleInfo
 
@@ -95,6 +97,27 @@ SCHEMA_RULES: tuple[RuleInfo, ...] = (
         assumption=(
             "Static comparison cannot prove compatibility beyond the bounded "
             "traversal or external reference."
+        ),
+    ),
+    RuleInfo(
+        id="SG-SCHEMA-010",
+        title="Union / composition branches changed",
+        default_classification=Compatibility.UNKNOWN,
+        description="A oneOf, anyOf, or allOf branch was added or removed.",
+        assumption=(
+            "Removing a union variant breaks consumers using it; adding a request "
+            "variant is compatible, while adding a response variant may break strict "
+            "clients."
+        ),
+    ),
+    RuleInfo(
+        id="SG-SCHEMA-011",
+        title="Validation constraint changed",
+        default_classification=Compatibility.UNKNOWN,
+        description="A numeric or string validation constraint changed.",
+        assumption=(
+            "Tightening request constraints rejects previously valid payloads; "
+            "relaxing response constraints may break clients assuming stricter bounds."
         ),
     ),
 )
@@ -481,4 +504,158 @@ def evaluate_schema_change(change: Change) -> list[Finding]:
             )
         ]
 
+    if ct == "union_branch_removed":
+        return [
+            Finding(
+                rule_id="SG-SCHEMA-010",
+                classification=Compatibility.BREAKING,
+                location=loc,
+                message=f"Union/composition branch removed at {loc}.",
+                assumption=(
+                    "Consumers or callers relying on the removed union variant "
+                    "may fail."
+                ),
+                before=change.before,
+                after=change.after,
+                context=ctx,
+            )
+        ]
+
+    if ct == "union_branch_added":
+        if ctx == "request":
+            return [
+                Finding(
+                    rule_id="SG-SCHEMA-010",
+                    classification=Compatibility.COMPATIBLE,
+                    location=loc,
+                    message=f"Union/composition branch added to request at {loc}.",
+                    assumption=(
+                        "Existing clients sending previously valid variants remain "
+                        "valid."
+                    ),
+                    before=change.before,
+                    after=change.after,
+                    context=ctx,
+                )
+            ]
+        return [
+            Finding(
+                rule_id="SG-SCHEMA-010",
+                classification=Compatibility.UNKNOWN,
+                location=loc,
+                message=f"Union/composition branch added in {ctx} at {loc}.",
+                assumption=(
+                    "Tolerant consumers may handle new variants, while strict "
+                    "deserializers may fail."
+                ),
+                before=change.before,
+                after=change.after,
+                context=ctx,
+            )
+        ]
+
+    if ct == "constraint_changed":
+        keyword = (
+            change.before.get("keyword")
+            if isinstance(change.before, dict)
+            else "constraint"
+        )
+        b_val = change.before.get("value") if isinstance(change.before, dict) else None
+        a_val = change.after.get("value") if isinstance(change.after, dict) else None
+        classification, assumption = _classify_constraint_change(
+            keyword=str(keyword),
+            before_val=b_val,
+            after_val=a_val,
+            context=ctx,
+        )
+        return [
+            Finding(
+                rule_id="SG-SCHEMA-011",
+                classification=classification,
+                location=loc,
+                message=(
+                    f"Constraint '{keyword}' changed from {b_val!r} to {a_val!r} "
+                    f"in {ctx} at {loc}."
+                ),
+                assumption=assumption,
+                before=b_val,
+                after=a_val,
+                context=ctx,
+            )
+        ]
+
     return []
+
+
+def _classify_constraint_change(
+    *,
+    keyword: str,
+    before_val: Any,
+    after_val: Any,
+    context: str,
+) -> tuple[Compatibility, str]:
+    lower_bounds = {"minLength", "minimum", "exclusiveMinimum"}
+    upper_bounds = {"maxLength", "maximum", "exclusiveMaximum"}
+
+    tightened = False
+    relaxed = False
+    if keyword in lower_bounds:
+        if before_val is None and after_val is not None:
+            tightened = True
+        elif before_val is not None and after_val is None:
+            relaxed = True
+        elif isinstance(before_val, (int, float)) and isinstance(
+            after_val, (int, float)
+        ):
+            tightened = after_val > before_val
+            relaxed = after_val < before_val
+    elif keyword in upper_bounds:
+        if before_val is None and after_val is not None:
+            tightened = True
+        elif before_val is not None and after_val is None:
+            relaxed = True
+        elif isinstance(before_val, (int, float)) and isinstance(
+            after_val, (int, float)
+        ):
+            tightened = after_val < before_val
+            relaxed = after_val > before_val
+    elif keyword == "pattern":
+        if before_val is None and after_val is not None:
+            tightened = True
+        elif before_val is not None and after_val is None:
+            relaxed = True
+
+    if context == "request":
+        if tightened:
+            return (
+                Compatibility.BREAKING,
+                "Tightening request validation constraints rejects previously "
+                "accepted payloads.",
+            )
+        if relaxed:
+            return (
+                Compatibility.COMPATIBLE,
+                "Relaxing request validation constraints keeps existing clients valid.",
+            )
+        return (
+            Compatibility.UNKNOWN,
+            "Changing a request regex pattern may reject previously valid inputs.",
+        )
+
+    if context == "response":
+        if tightened:
+            return (
+                Compatibility.COMPATIBLE,
+                "Tighter response constraints still satisfy clients expecting looser "
+                "bounds.",
+            )
+        return (
+            Compatibility.UNKNOWN,
+            "Relaxing or changing response constraints may break clients validating "
+            "the previous bounds.",
+        )
+
+    return (
+        Compatibility.UNKNOWN,
+        "Constraint impact depends on client and server validation.",
+    )

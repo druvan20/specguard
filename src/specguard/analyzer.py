@@ -185,6 +185,91 @@ class RefResolver:
         return _ResolutionResult(schema=normalize_nullable_schema(current))
 
 
+_CONSTRAINT_KEYS = (
+    "minLength",
+    "maxLength",
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "pattern",
+)
+_UNION_KEYS = ("oneOf", "anyOf", "allOf")
+
+
+def _compare_constraints(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    *,
+    location: str,
+    context: str,
+    path: str | None,
+    method: str | None,
+    changes: list[Change],
+) -> None:
+    for key in _CONSTRAINT_KEYS:
+        b_val = before.get(key)
+        a_val = after.get(key)
+        if b_val != a_val:
+            changes.append(
+                Change(
+                    change_type="constraint_changed",
+                    location=f"{location}[{key}]",
+                    context=context,
+                    before={"keyword": key, "value": b_val},
+                    after={"keyword": key, "value": a_val},
+                    path=path,
+                    method=method,
+                )
+            )
+
+
+def _compare_unions(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    *,
+    location: str,
+    context: str,
+    path: str | None,
+    method: str | None,
+    changes: list[Change],
+) -> None:
+    for key in _UNION_KEYS:
+        b_list = before.get(key) if isinstance(before.get(key), list) else []
+        a_list = after.get(key) if isinstance(after.get(key), list) else []
+        if not b_list and not a_list:
+            continue
+
+        b_canon = [_canonical_json_value(item) for item in b_list]
+        a_canon = [_canonical_json_value(item) for item in a_list]
+        for branch in b_canon:
+            if branch not in a_canon:
+                changes.append(
+                    Change(
+                        change_type="union_branch_removed",
+                        location=f"{location}[{key}]",
+                        context=context,
+                        before=branch,
+                        after=None,
+                        path=path,
+                        method=method,
+                    )
+                )
+        for branch in a_canon:
+            if branch not in b_canon:
+                changes.append(
+                    Change(
+                        change_type="union_branch_added",
+                        location=f"{location}[{key}]",
+                        context=context,
+                        before=None,
+                        after=branch,
+                        path=path,
+                        method=method,
+                    )
+                )
+
+
 def _canonical_json_value(value: Any) -> Any:
     if isinstance(value, dict):
         return {k: _canonical_json_value(value[k]) for k in sorted(value)}
@@ -380,6 +465,25 @@ def _compare_schemas(
                 method=method,
             )
         )
+
+    _compare_constraints(
+        before,
+        after,
+        location=location,
+        context=context,
+        path=path,
+        method=method,
+        changes=changes,
+    )
+    _compare_unions(
+        before,
+        after,
+        location=location,
+        context=context,
+        path=path,
+        method=method,
+        changes=changes,
+    )
 
     before_props = (
         before.get("properties") if isinstance(before.get("properties"), dict) else {}
