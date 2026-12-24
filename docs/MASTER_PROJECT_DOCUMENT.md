@@ -1002,7 +1002,7 @@ Completed:
 - Added reusable composite GitHub Action `action.yml` (inputs, `exit-code`/`report-path` outputs, `$GITHUB_STEP_SUMMARY` integration).
 - Updated `docs/cli.md` with `--format markdown` and GitHub Action usage.
 - Added unit & CLI tests (`test_render_markdown_*`, `test_cli_check_markdown_output`).
-- Remaining post-MVP enhancement: direct Git branch ref comparison (`origin/main`).
+- Added `--baseline-ref` direct Git branch/ref comparison (`load_snapshot_from_git_ref` in `snapshot.py`, CLI flag, `baseline-ref` input in `action.yml`, and tests) on branch `feat/baseline-ref`.
 
 Verified:
 

@@ -14,6 +14,10 @@ inputs:
     description: "Path to the baseline OpenAPI JSON snapshot."
     required: false
     default: ".specguard/openapi.json"
+  baseline-ref:
+    description: "Optional Git ref to load the baseline snapshot from (e.g., origin/main)."
+    required: false
+    default: ""
   format:
     description: "Report format: terminal, json, or markdown."
     required: false
@@ -57,29 +61,44 @@ runs:
 
     - name: Install SpecGuard
       shell: bash
+      env:
+        INPUT_INSTALL_FASTAPI: ${{ inputs.install-fastapi }}
+        ACTION_PATH: ${{ github.action_path }}
       run: |
         python -m pip install --upgrade pip
-        if [ "${{ inputs.install-fastapi }}" = "true" ]; then
-          python -m pip install "${{ github.action_path }}[fastapi]"
+        if [ "${INPUT_INSTALL_FASTAPI}" = "true" ]; then
+          python -m pip install "${ACTION_PATH}[fastapi]"
         else
-          python -m pip install "${{ github.action_path }}"
+          python -m pip install "${ACTION_PATH}"
         fi
 
     - name: Run SpecGuard check
       id: check
       shell: bash
+      env:
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_BASELINE_REF: ${{ inputs.baseline-ref }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_REPORT_PATH: ${{ inputs.report-path }}
+        INPUT_APP: ${{ inputs.app }}
+        INPUT_SPEC: ${{ inputs.spec }}
+        INPUT_WRITE_SUMMARY: ${{ inputs.write-summary }}
       run: |
         ARGS=(
-          --baseline "${{ inputs.baseline }}"
-          --format "${{ inputs.format }}"
-          --fail-on "${{ inputs.fail-on }}"
-          --output "${{ inputs.report-path }}"
+          --baseline "${INPUT_BASELINE}"
+          --format "${INPUT_FORMAT}"
+          --fail-on "${INPUT_FAIL_ON}"
+          --output "${INPUT_REPORT_PATH}"
         )
-        if [ -n "${{ inputs.app }}" ]; then
-          ARGS+=(--app "${{ inputs.app }}")
+        if [ -n "${INPUT_BASELINE_REF}" ]; then
+          ARGS+=(--baseline-ref "${INPUT_BASELINE_REF}")
         fi
-        if [ -n "${{ inputs.spec }}" ]; then
-          ARGS+=(--spec "${{ inputs.spec }}")
+        if [ -n "${INPUT_APP}" ]; then
+          ARGS+=(--app "${INPUT_APP}")
+        fi
+        if [ -n "${INPUT_SPEC}" ]; then
+          ARGS+=(--spec "${INPUT_SPEC}")
         fi
 
         set +e
@@ -89,8 +108,8 @@ runs:
 
         echo "exit-code=${EXIT_CODE}" >> "${GITHUB_OUTPUT}"
 
-        if [ "${{ inputs.write-summary }}" = "true" ] && [ "${{ inputs.format }}" = "markdown" ] && [ -f "${{ inputs.report-path }}" ]; then
-          cat "${{ inputs.report-path }}" >> "${GITHUB_STEP_SUMMARY}"
+        if [ "${INPUT_WRITE_SUMMARY}" = "true" ] && [ "${INPUT_FORMAT}" = "markdown" ] && [ -f "${INPUT_REPORT_PATH}" ]; then
+          cat "${INPUT_REPORT_PATH}" >> "${GITHUB_STEP_SUMMARY}"
         fi
 
         exit "${EXIT_CODE}"

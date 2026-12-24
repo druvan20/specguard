@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -79,5 +80,52 @@ def load_snapshot(path: str | Path = DEFAULT_BASELINE_PATH) -> SpecDocument:
 
     try:
         return validate_openapi_spec(data, source=str(target))
+    except ExtractionError as exc:
+        raise SnapshotError(f"Invalid baseline snapshot: {exc}") from exc
+
+
+def load_snapshot_from_git_ref(
+    ref: str,
+    path: str | Path = DEFAULT_BASELINE_PATH,
+) -> SpecDocument:
+    """Load and validate a baseline OpenAPI snapshot directly from a Git ref."""
+    cleaned_ref = ref.strip() if isinstance(ref, str) else ""
+    if not cleaned_ref or cleaned_ref.startswith("-"):
+        raise SnapshotError(
+            f"Invalid Git ref {ref!r}: expected a non-empty branch, tag, or commit ref."
+        )
+
+    posix_path = Path(path).as_posix()
+    spec_selector = f"{cleaned_ref}:{posix_path}"
+    source = f"git:{spec_selector}"
+
+    try:
+        completed = subprocess.run(
+            ["git", "show", spec_selector],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+    except OSError as exc:
+        raise SnapshotError(
+            f"Failed to invoke Git to read baseline {source}: {exc}"
+        ) from exc
+
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or f"exit code {completed.returncode}"
+        raise SnapshotError(
+            f"Failed to load baseline snapshot from Git ref {spec_selector!r}: {detail}"
+        )
+
+    try:
+        data = json.loads(completed.stdout)
+    except json.JSONDecodeError as exc:
+        raise SnapshotError(
+            f"Invalid JSON in baseline snapshot {source}: {exc}"
+        ) from exc
+
+    try:
+        return validate_openapi_spec(data, source=source)
     except ExtractionError as exc:
         raise SnapshotError(f"Invalid baseline snapshot: {exc}") from exc
