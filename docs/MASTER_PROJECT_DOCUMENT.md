@@ -878,7 +878,7 @@ The engine produces reliable structural changes between two valid specifications
 
 ## Phase 4 — Compatibility Rules and Classification
 
-**Status: COMPLETED (commit pending)**
+**Status: COMPLETED**
 
 Objectives:
 
@@ -913,7 +913,7 @@ Every MVP rule has documented assumptions, stable identifiers and positive/negat
 
 ## Phase 5 — CLI and Reporting
 
-**Status: NOT STARTED**
+**Status: COMPLETED (commit pending)**
 
 Objectives:
 
@@ -923,16 +923,20 @@ Objectives:
 - Implement exit codes.
 - Support the complete user workflow.
 
-Planned modules:
+Created/modified modules & tests:
 
-- cli.py
-- reporter.py
+- `src/specguard/reporter.py` (`render_terminal` with `NO_COLOR`/text labels, `result_to_dict`, deterministic `render_json`)
+- `src/specguard/cli.py` (Typer `init`, `snapshot`, `check` commands, `--version`, `--output`, exit codes `0`/`1`/`2`)
+- `pyproject.toml` (registered `[project.scripts]` `specguard = "specguard.cli:app"`)
+- `tests/unit/test_reporter.py`
+- `tests/integration/test_cli.py`
 
-Commands:
+Verified:
 
-- specguard init
-- specguard snapshot
-- specguard check
+- `specguard --version` (`specguard 0.1.0`) and `specguard --help` smoke-tested
+- `pytest -q`: `85 passed in 1.52s`
+- `ruff check .`: `All checks passed!`
+- `ruff format --check .`: `30 files already formatted`
 
 Definition of Done:
 
@@ -1108,9 +1112,11 @@ specguard/
 │       ├── __init__.py
 │       ├── analyzer.py
 │       ├── classifier.py
+│       ├── cli.py
 │       ├── config.py
 │       ├── extractor.py
 │       ├── models.py
+│       ├── reporter.py
 │       ├── rules/
 │       │   ├── __init__.py
 │       │   ├── operations.py
@@ -1121,12 +1127,14 @@ specguard/
 │   ├── fixtures/
 │   │   └── minimal_openapi_31.json
 │   ├── integration/
+│   │   ├── test_cli.py
 │   │   └── test_fastapi_extraction.py
 │   ├── unit/
 │   │   ├── test_analyzer.py
 │   │   ├── test_classifier.py
 │   │   ├── test_config.py
 │   │   ├── test_extractor.py
+│   │   ├── test_reporter.py
 │   │   ├── test_rules.py
 │   │   └── test_snapshot.py
 │   └── test_package.py
@@ -1162,7 +1170,10 @@ specguard/
 | Phase 3 commit | Complete |
 | Phase 4 implementation (`rules/`, `classifier.py`) | Complete |
 | Phase 4 unit tests (`test_rules.py`, `test_classifier.py`) | Passed (78 passed total) |
-| Phase 4 commit | Pending |
+| Phase 4 commit | Complete |
+| Phase 5 implementation (`reporter.py`, `cli.py`, script entrypoint) | Complete |
+| Phase 5 unit & CLI integration tests | Passed (85 passed total) |
+| Phase 5 commit | Pending |
 
 ## 7.3 Git Information
 
@@ -1173,6 +1184,7 @@ Phase 1 commit: 2871b8a (chore: complete Phase 1 project foundation and CI)
 Handoff doc commit: f82e731 (docs: add master project handoff document)
 Phase 2 commit: ee1c52d (feat: implement Phase 2 extraction and baseline snapshot management)
 Phase 3 commit: f220ae0 (feat: implement Phase 3 normalization and comparison engine)
+Phase 4 commit: d3d117a (feat: implement Phase 4 compatibility rules and classifier)
 Git version: 2.55.0.windows.3
 Git username: druvan20
 Git email: druvan20@users.noreply.github.com
@@ -1195,25 +1207,24 @@ Note: typer 0.29.5 installs pydantic 2.14.4 transitively, though SpecGuard core 
 setuptools editable build: Zero BuildBackendWarning messages
 TOML validation: PASSED
 YAML validation (ci.yml): PASSED (yaml.safe_load)
-pytest -v: 78 passed in 1.38s (including real FastAPI integration test with fastapi 0.168.4)
+pytest -v: 85 passed in 1.52s (including real FastAPI integration test with fastapi 0.168.4)
+specguard --version: specguard 0.1.0
 ruff check .: All checks passed!
-ruff format --check .: 26 files already formatted
+ruff format --check .: 30 files already formatted
 git diff --check: PASSED
 Ignored paths verified: .venv/, .pytest_cache/, .ruff_cache/
 ```
 
 ## 7.5 Current Task — Resume Here
 
-**Active phase:** Phase 4 completed (awaiting review and commit) → Next: **Phase 5 — CLI and Reporting**.
+**Active phase:** Phase 5 completed (awaiting review and commit) → Next: **Phase 6 — MVP Testing, Documentation and Release**.
 
-**Last completed task:** Phase 4 — Implemented `src/specguard/rules/`, `src/specguard/classifier.py`, and their unit tests.
+**Last completed task:** Phase 5 — Implemented `src/specguard/reporter.py`, `src/specguard/cli.py`, `[project.scripts]` in `pyproject.toml`, and unit/CLI integration tests.
 
 **Next task:**
 
-1. Review and commit Phase 4 changes (once authorized).
-2. Begin **Phase 5** — Implement `src/specguard/reporter.py` (terminal `NO_COLOR`-friendly and versioned JSON renderers), `src/specguard/cli.py` (Typer `init`, `snapshot`, `check` commands with exit codes `0`/`1`/`2`), register `[project.scripts]` in `pyproject.toml`, and add unit/integration tests.
-
-**Important:** Do not skip Phase 5 verification or jump ahead to Phase 6.
+1. Review and commit Phase 5 changes (once authorized).
+2. Begin **Phase 6** — Add `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/cli.md`, `docs/rules.md`, `examples/fastapi-demo/`, update `README.md`, and add `.github/workflows/release.yml`.
 
 ## 7.6 Pending Decisions
 

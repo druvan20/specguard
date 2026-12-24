@@ -28,6 +28,9 @@ dependencies = [
     "typer>=0.12",
 ]
 
+[project.scripts]
+specguard = "specguard.cli:app"
+
 [project.optional-dependencies]
 fastapi = [
     "fastapi>=0.110",
