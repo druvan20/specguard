@@ -23,7 +23,7 @@ hide:
 </div>
 
 ```bash
-pip install specguard
+pip install specguard-openapi
 ```
 
 <div class="sg-actions">
@@ -48,7 +48,7 @@ pip install specguard
   </div>
   <div class="sg-card">
     <p class="sg-card-title">Optional extras</p>
-    <p>Static OpenAPI comparison runs standalone. Install <code>specguard[fastapi]</code> or <code>specguard[yaml]</code> only when needed.</p>
+    <p>Static OpenAPI comparison runs standalone. Install <code>specguard-openapi[fastapi]</code> or <code>specguard-openapi[yaml]</code> only when needed.</p>
   </div>
 </div>
 

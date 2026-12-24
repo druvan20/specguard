@@ -32,12 +32,12 @@ def test_yaml_missing_dependency_gives_install_hint(
     monkeypatch.delitem(sys.modules, "yaml", raising=False)
     monkeypatch.setattr(builtins, "__import__", _block_yaml)
 
-    with pytest.raises(ExtractionError, match=r"specguard\[yaml\]"):
+    with pytest.raises(ExtractionError, match=r"specguard-openapi\[yaml\]"):
         parse_spec_text(
             "openapi: '3.1.0'\npaths: {}\n", path=Path("a.yaml"), source="a"
         )
 
-    with pytest.raises(SnapshotError, match=r"specguard\[yaml\]"):
+    with pytest.raises(SnapshotError, match=r"specguard-openapi\[yaml\]"):
         serialize_yaml({"openapi": "3.1.0", "paths": {}})
 
 

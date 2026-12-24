@@ -90,7 +90,8 @@ def parse_spec_text(raw_text: str, *, path: Path, source: str) -> Any:
         except ImportError as exc:
             raise ExtractionError(
                 "PyYAML is not installed. Install the optional extra with: "
-                'pip install "specguard[yaml]" — or use JSON specification files.'
+                'pip install "specguard-openapi[yaml]" — '
+                "or use JSON specification files."
             ) from exc
         try:
             loader = _build_yaml12_safe_loader(yaml)
@@ -161,7 +162,7 @@ def extract_from_app(target: str) -> SpecDocument:
     if importlib.util.find_spec("fastapi") is None:
         raise ExtractionError(
             "FastAPI is not installed. Install the optional extra with: "
-            'pip install "specguard[fastapi]" — or compare static OpenAPI JSON '
+            'pip install "specguard-openapi[fastapi]" — or compare static OpenAPI JSON '
             "files without FastAPI."
         )
 
