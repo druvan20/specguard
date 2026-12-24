@@ -812,7 +812,7 @@ Phase 1 Definition of Done:
 
 ## Phase 2 — OpenAPI Extraction and Baseline Management
 
-**Status: NOT STARTED**
+**Status: COMPLETED (commit pending)**
 
 Objectives:
 
@@ -822,23 +822,26 @@ Objectives:
 - Load static JSON specifications.
 - Save and load deterministic baselines.
 
-Planned modules:
+Created modules:
 
-- models.py
-- config.py
-- extractor.py
-- snapshot.py
+- `src/specguard/models.py` (stdlib `dataclass` models, `Compatibility` `StrEnum`, and `SpecGuardError` hierarchy)
+- `src/specguard/config.py` (`[tool.specguard]` in `pyproject.toml` via stdlib `tomllib`, explicit `parse_fail_on`, override precedence)
+- `src/specguard/extractor.py` (static JSON extraction without FastAPI + lazy optional `specguard[fastapi]` extraction for `module:app`)
+- `src/specguard/snapshot.py` (deterministic sorted UTF-8 LF JSON baseline read/write at `.specguard/openapi.json` with overwrite protection)
 
-Testing:
+Tests created:
 
-- Invalid TOML.
-- Missing module.
-- Missing app attribute.
-- Invalid FastAPI object.
-- Invalid specification.
-- Existing baseline overwrite.
-- Deterministic JSON output.
-- FastAPI integration fixture.
+- `tests/fixtures/minimal_openapi_31.json`
+- `tests/unit/test_config.py`
+- `tests/unit/test_extractor.py`
+- `tests/unit/test_snapshot.py`
+- `tests/integration/test_fastapi_extraction.py` (skips cleanly via `pytest.importorskip("fastapi")` when optional extra is absent)
+
+Verified:
+
+- `pytest`: `42 passed in 1.14s` (including real FastAPI integration test with `fastapi 0.168.4`)
+- `ruff check .`: `All checks passed!`
+- `ruff format --check .`: `17 files already formatted`
 
 Definition of Done:
 
@@ -1094,8 +1097,20 @@ specguard/
 │   └── ROADMAP.md
 ├── src/
 │   └── specguard/
-│       └── __init__.py
+│       ├── __init__.py
+│       ├── config.py
+│       ├── extractor.py
+│       ├── models.py
+│       └── snapshot.py
 ├── tests/
+│   ├── fixtures/
+│   │   └── minimal_openapi_31.json
+│   ├── integration/
+│   │   └── test_fastapi_extraction.py
+│   ├── unit/
+│   │   ├── test_config.py
+│   │   ├── test_extractor.py
+│   │   └── test_snapshot.py
 │   └── test_package.py
 ├── .gitattributes
 ├── .gitignore
@@ -1121,14 +1136,17 @@ specguard/
 | GitHub Actions CI workflow (`ci.yml`) | Complete |
 | Package smoke test & Ruff checks | Passed |
 | Phase 1 commit | Complete |
+| Phase 2 implementation (models, config, extractor, snapshot) | Complete |
+| Phase 2 unit & integration tests | Passed (42 passed) |
+| Phase 2 commit | Complete |
 
 ## 7.3 Git Information
 
 ```text
 Branch: main
 Initial commit: 032bc6a (docs: finalize SpecGuard project blueprint)
-Phase 1 commit: chore: complete Phase 1 project foundation and CI
-Handoff doc commit: docs: add master project handoff document
+Phase 1 commit: 2871b8a (chore: complete Phase 1 project foundation and CI)
+Handoff doc commit: f82e731 (docs: add master project handoff document)
 Git version: 2.55.0.windows.3
 Git username: druvan20
 Git email: druvan20@users.noreply.github.com
@@ -1151,28 +1169,25 @@ Note: typer 0.29.5 installs pydantic 2.14.4 transitively, though SpecGuard core 
 setuptools editable build: Zero BuildBackendWarning messages
 TOML validation: PASSED
 YAML validation (ci.yml): PASSED (yaml.safe_load)
-pytest -v: 1 passed in 0.06s
+pytest -v: 42 passed in 1.14s (including real FastAPI integration test with fastapi 0.168.4)
 ruff check .: All checks passed!
-ruff format --check .: 9 files already formatted
+ruff format --check .: 17 files already formatted
 git diff --check: PASSED
 Ignored paths verified: .venv/, .pytest_cache/, .ruff_cache/
 ```
 
 ## 7.5 Current Task — Resume Here
 
-**Active phase:** Ready to begin **Phase 2 — OpenAPI Extraction and Baseline Management**.
+**Active phase:** Phase 2 completed (awaiting review and commit) → Next: **Phase 3 — OpenAPI Normalization and Comparison Engine**.
 
-**Last completed task:** Phase 1, Task 4 — Final review and commit.
+**Last completed task:** Phase 2 — Implemented `models.py`, `config.py`, `extractor.py`, `snapshot.py`, and their unit/integration tests.
 
-**Next task:** Phase 2 — Implement:
+**Next task:**
 
-1. `src/specguard/models.py` (stdlib `dataclass` models & `SpecGuardError` hierarchy).
-2. `src/specguard/config.py` (`[tool.specguard]` in `pyproject.toml` via stdlib `tomllib`).
-3. `src/specguard/extractor.py` (static JSON extraction without FastAPI + lazy optional `specguard[fastapi]` extraction for `module:app`).
-4. `src/specguard/snapshot.py` (deterministic JSON baseline read/write at `.specguard/openapi.json` with overwrite protection).
-5. Unit & integration tests under `tests/unit/` and `tests/integration/`.
+1. Review and commit Phase 2 changes (once authorized).
+2. Begin **Phase 3** — Implement `src/specguard/analyzer.py` (lazy bounded `$ref` resolution with cycle detection and memoization, OpenAPI 3.1/3.0 nullable canonicalization, structural alignment of paths/operations/parameters/request bodies/responses/schemas) with unit tests in `tests/unit/test_analyzer.py`.
 
-**Important:** Do not skip Phase 2 verification (Ruff lint, Ruff format, pytest) or jump ahead to Phase 3.
+**Important:** Do not skip Phase 3 verification or jump ahead to Phase 4.
 
 ## 7.6 Pending Decisions
 

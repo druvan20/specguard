@@ -1,0 +1,183 @@
+"""OpenAPI specification extraction from static JSON files or optional FastAPI apps."""
+
+from __future__ import annotations
+
+import contextlib
+import importlib
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from specguard.models import ExtractionError, SpecDocument
+
+
+def validate_openapi_spec(data: Any, *, source: str) -> SpecDocument:
+    """Validate basic OpenAPI 3.x document structure and return a ``SpecDocument``."""
+    if not isinstance(data, dict):
+        raise ExtractionError(
+            f"Invalid OpenAPI specification from {source}: expected a JSON object."
+        )
+
+    version = data.get("openapi")
+    if not isinstance(version, str) or not version.strip():
+        raise ExtractionError(
+            f"Invalid OpenAPI specification from {source}: missing or invalid "
+            "'openapi' version field."
+        )
+
+    version = version.strip()
+    if not version.startswith("3."):
+        raise ExtractionError(
+            f"Unsupported OpenAPI version {version!r} from {source}: "
+            "SpecGuard supports OpenAPI 3.x (primary target: 3.1, best-effort: 3.0)."
+        )
+
+    has_paths = "paths" in data
+    has_webhooks = "webhooks" in data
+    if not (has_paths or has_webhooks):
+        raise ExtractionError(
+            f"Invalid OpenAPI specification from {source}: expected at least "
+            "'paths' or 'webhooks'."
+        )
+
+    if has_paths and not isinstance(data["paths"], dict):
+        raise ExtractionError(
+            f"Invalid OpenAPI specification from {source}: 'paths' must be an object."
+        )
+
+    if has_webhooks and not isinstance(data["webhooks"], dict):
+        raise ExtractionError(
+            f"Invalid OpenAPI specification from {source}: "
+            "'webhooks' must be an object."
+        )
+
+    return SpecDocument(spec=data, openapi_version=version, source=source)
+
+
+def load_spec_file(path: str | Path) -> SpecDocument:
+    """Load and validate a pre-generated OpenAPI JSON file (no FastAPI required)."""
+    spec_path = Path(path)
+    if not spec_path.exists():
+        raise ExtractionError(f"OpenAPI specification file not found: {spec_path}")
+    if not spec_path.is_file():
+        raise ExtractionError(f"OpenAPI specification path is not a file: {spec_path}")
+
+    try:
+        raw_text = spec_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ExtractionError(
+            f"Failed to read OpenAPI specification file {spec_path}: {exc}"
+        ) from exc
+
+    try:
+        data = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise ExtractionError(
+            f"Invalid JSON in OpenAPI specification file {spec_path}: {exc}"
+        ) from exc
+
+    return validate_openapi_spec(data, source=str(spec_path))
+
+
+def _parse_app_target(target: str) -> tuple[str, str]:
+    if not isinstance(target, str) or ":" not in target:
+        raise ExtractionError(
+            f"Invalid application target {target!r}: expected 'module:attribute' "
+            "(for example, 'app.main:app')."
+        )
+
+    module_name, attr_name = target.split(":", maxsplit=1)
+    module_name = module_name.strip()
+    attr_name = attr_name.strip()
+    if not module_name or not attr_name:
+        raise ExtractionError(
+            f"Invalid application target {target!r}: both module and attribute "
+            "names must be non-empty (for example, 'app.main:app')."
+        )
+
+    return module_name, attr_name
+
+
+def extract_from_app(target: str) -> SpecDocument:
+    """Extract an OpenAPI specification from a local FastAPI app reference.
+
+    Warning: importing ``module:app`` executes module-level Python code. Use
+    ``load_spec_file`` (static ``--spec`` mode) in untrusted environments.
+    """
+    module_name, attr_name = _parse_app_target(target)
+
+    if importlib.util.find_spec("fastapi") is None:
+        raise ExtractionError(
+            "FastAPI is not installed. Install the optional extra with: "
+            'pip install "specguard[fastapi]" — or compare static OpenAPI JSON '
+            "files without FastAPI."
+        )
+
+    cwd = str(Path.cwd())
+    added_cwd = False
+    if cwd not in sys.path:
+        sys.path.insert(0, cwd)
+        added_cwd = True
+
+    try:
+        try:
+            module = importlib.import_module(module_name)
+        except ModuleNotFoundError as exc:
+            raise ExtractionError(
+                f"Failed to import module {module_name!r} for target {target!r}: {exc}"
+            ) from exc
+        except Exception as exc:
+            raise ExtractionError(
+                f"Error while importing module {module_name!r} for target {target!r}: "
+                f"{exc}"
+            ) from exc
+    finally:
+        if added_cwd:
+            with contextlib.suppress(ValueError):
+                sys.path.remove(cwd)
+
+    if not hasattr(module, attr_name):
+        raise ExtractionError(
+            f"Attribute {attr_name!r} not found in module {module_name!r} "
+            f"for target {target!r}."
+        )
+
+    app_obj = getattr(module, attr_name)
+    openapi_method = getattr(app_obj, "openapi", None)
+    if not callable(openapi_method):
+        raise ExtractionError(
+            f"Object {target!r} is not a valid FastAPI application "
+            "(missing callable '.openapi()' method)."
+        )
+
+    try:
+        schema = openapi_method()
+    except Exception as exc:
+        raise ExtractionError(
+            f"Failed to generate OpenAPI schema from {target!r}: {exc}"
+        ) from exc
+
+    return validate_openapi_spec(schema, source=f"app:{target}")
+
+
+def extract_spec(
+    *,
+    app: str | None = None,
+    spec: str | Path | None = None,
+) -> SpecDocument:
+    """Extract an OpenAPI specification from either ``app`` or ``spec``."""
+    if app is not None and spec is not None:
+        raise ExtractionError(
+            "Specify either an application target or a static spec file, not both."
+        )
+    if app is None and spec is None:
+        raise ExtractionError(
+            "No OpenAPI source specified. Provide either an application target "
+            "('module:app') or a static JSON specification file."
+        )
+    if spec is not None:
+        return load_spec_file(spec)
+    assert app is not None
+    return extract_from_app(app)
