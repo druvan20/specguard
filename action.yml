@@ -14,6 +14,10 @@ inputs:
     description: "Path to the baseline OpenAPI JSON snapshot."
     required: false
     default: ".specguard/openapi.json"
+  baseline-ref:
+    description: "Optional Git ref to load the baseline snapshot from (e.g., origin/main)."
+    required: false
+    default: ""
   format:
     description: "Report format: terminal, json, or markdown."
     required: false
@@ -75,6 +79,9 @@ runs:
           --fail-on "${{ inputs.fail-on }}"
           --output "${{ inputs.report-path }}"
         )
+        if [ -n "${{ inputs.baseline-ref }}" ]; then
+          ARGS+=(--baseline-ref "${{ inputs.baseline-ref }}")
+        fi
         if [ -n "${{ inputs.app }}" ]; then
           ARGS+=(--app "${{ inputs.app }}")
         fi

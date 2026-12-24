@@ -23,7 +23,7 @@ from specguard.extractor import extract_spec
 from specguard.models import SpecGuardError
 from specguard.reporter import render_json, render_markdown, render_terminal
 from specguard.rules import evaluate_changes
-from specguard.snapshot import load_snapshot, save_snapshot
+from specguard.snapshot import load_snapshot, load_snapshot_from_git_ref, save_snapshot
 
 EXIT_PASS = 0
 EXIT_FAIL = 1
@@ -217,6 +217,13 @@ def check(
         Path | None,
         typer.Option("--baseline", help="Baseline OpenAPI JSON path."),
     ] = None,
+    baseline_ref: Annotated[
+        str | None,
+        typer.Option(
+            "--baseline-ref",
+            help="Read baseline OpenAPI JSON from a Git ref (e.g., origin/main).",
+        ),
+    ] = None,
     output_format: Annotated[
         str | None,
         typer.Option("--format", help="Output format: terminal, json, or markdown."),
@@ -255,7 +262,10 @@ def check(
             source_app = cfg.app
             source_spec = cfg.spec
 
-        baseline_doc = load_snapshot(cfg.baseline)
+        if baseline_ref is not None:
+            baseline_doc = load_snapshot_from_git_ref(baseline_ref, cfg.baseline)
+        else:
+            baseline_doc = load_snapshot(cfg.baseline)
         current_doc = extract_spec(app=source_app, spec=source_spec)
         changes = compare_specs(baseline_doc, current_doc)
         findings = evaluate_changes(changes)

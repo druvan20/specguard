@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from specguard.models import SnapshotError, SpecDocument
-from specguard.snapshot import load_snapshot, save_snapshot, serialize_spec
+from specguard.snapshot import (
+    load_snapshot,
+    load_snapshot_from_git_ref,
+    save_snapshot,
+    serialize_spec,
+)
 
 
 def test_serialize_spec_is_deterministic() -> None:
@@ -104,3 +110,47 @@ def test_save_snapshot_rejects_directory_and_unserializable(tmp_path: Path) -> N
     )
     with pytest.raises(SnapshotError, match="Failed to serialize"):
         save_snapshot(bad_doc, tmp_path / "out.json")
+
+
+def test_load_snapshot_from_git_ref_rejects_invalid_refs() -> None:
+    for bad_ref in ("", "   ", "--flag", "-n"):
+        with pytest.raises(SnapshotError, match="Invalid Git ref"):
+            load_snapshot_from_git_ref(bad_ref)
+
+
+def test_load_snapshot_from_git_ref_in_temp_repo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    baseline = tmp_path / ".specguard" / "openapi.json"
+    doc = SpecDocument(
+        spec={"openapi": "3.1.0", "paths": {"/health": {"get": {}}}},
+        openapi_version="3.1.0",
+        source="unit-test",
+    )
+    save_snapshot(doc, baseline)
+
+    subprocess.run(["git", "init", "-b", "main"], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "config", "user.name", "SpecGuard Test"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "add", ".specguard/openapi.json"], check=True, capture_output=True
+    )
+    subprocess.run(
+        ["git", "commit", "-m", "add baseline"], check=True, capture_output=True
+    )
+
+    loaded = load_snapshot_from_git_ref("HEAD", ".specguard/openapi.json")
+    assert loaded.source == "git:HEAD:.specguard/openapi.json"
+    assert "/health" in loaded.spec["paths"]
+
+    with pytest.raises(SnapshotError, match="Failed to load baseline snapshot"):
+        load_snapshot_from_git_ref("HEAD", "does-not-exist.json")

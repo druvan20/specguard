@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from specguard import __version__
@@ -283,3 +285,50 @@ def test_cli_check_markdown_output(tmp_path: Path) -> None:
     assert "## SpecGuard Contract Check — FAILED" in content
     assert "SG-OP-001" in content
     assert "SG-OP-002" in content
+
+
+def test_cli_check_with_baseline_ref(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    baseline_path = tmp_path / ".specguard" / "openapi.json"
+    baseline_path.parent.mkdir(parents=True)
+    _write_json(
+        baseline_path,
+        {"openapi": "3.1.0", "paths": {"/v1": {"get": {}}}},
+    )
+    subprocess.run(["git", "init", "-b", "main"], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "config", "user.name", "SpecGuard Test"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "add", ".specguard/openapi.json"], check=True, capture_output=True
+    )
+    subprocess.run(["git", "commit", "-m", "baseline"], check=True, capture_output=True)
+
+    current_path = _write_json(
+        tmp_path / "current.json",
+        {"openapi": "3.1.0", "paths": {"/v2": {"get": {}}}},
+    )
+    result = runner.invoke(
+        app,
+        [
+            "check",
+            "--spec",
+            str(current_path),
+            "--baseline",
+            ".specguard/openapi.json",
+            "--baseline-ref",
+            "HEAD",
+        ],
+    )
+    assert result.exit_code == 1
+    assert "git:HEAD:.specguard/openapi.json" in result.output
+    assert "SG-OP-001" in result.output
