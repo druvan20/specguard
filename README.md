@@ -63,17 +63,17 @@ specguard check --spec openapi_v2.json --format json --fail-on breaking,unknown
 
 | Document | Description |
 | :--- | :--- |
-| [CLI Reference](docs/cli.md) | Commands, flags, configuration, `--fail-on` semantics, and JSON schema. |
-| [Rules Catalog](docs/rules.md) | All 17 MVP compatibility rules (`SG-OP-*`, `SG-PARAM-*`, `SG-SCHEMA-*`). |
-| [FastAPI Demo](examples/fastapi-demo/README.md) | End-to-end v1 → v2 contract regression walkthrough. |
-| [Project Overview](docs/PROJECT_OVERVIEW.md) | Vision, problem statement, positioning, and design principles. |
-| [Requirements](docs/REQUIREMENTS.md) | Functional and non-functional requirements. |
-| [Architecture](docs/ARCHITECTURE.md) | Component design, Mermaid diagram, and finalized trade-offs. |
-| [Roadmap](docs/ROADMAP.md) | Phased development plan. |
-| [Contributing](CONTRIBUTING.md) | Local dev setup, checks, and adding compatibility rules. |
-| [Security](SECURITY.md) | Vulnerability reporting and safe usage guidelines. |
-| [Changelog](CHANGELOG.md) | Release history. |
+| [CLI Reference](https://druvan20.github.io/specguard/cli/) | Commands, flags, configuration, `--fail-on` semantics, and JSON schema. |
+| [Rules Catalog](https://druvan20.github.io/specguard/rules/) | All compatibility rules (`SG-OP-*`, `SG-PARAM-*`, `SG-SCHEMA-*`). |
+| [FastAPI Demo](https://github.com/druvan20/specguard/blob/main/examples/fastapi-demo/README.md) | End-to-end v1 → v2 contract regression walkthrough. |
+| [Project Overview](https://druvan20.github.io/specguard/PROJECT_OVERVIEW/) | Vision, problem statement, positioning, and design principles. |
+| [Requirements](https://druvan20.github.io/specguard/REQUIREMENTS/) | Functional and non-functional requirements. |
+| [Architecture](https://druvan20.github.io/specguard/ARCHITECTURE/) | Component design, Mermaid diagram, and finalized trade-offs. |
+| [Roadmap](https://druvan20.github.io/specguard/ROADMAP/) | Phased development plan. |
+| [Contributing](https://github.com/druvan20/specguard/blob/main/CONTRIBUTING.md) | Local dev setup, checks, and adding compatibility rules. |
+| [Security](https://github.com/druvan20/specguard/blob/main/SECURITY.md) | Vulnerability reporting and safe usage guidelines. |
+| [Changelog](https://github.com/druvan20/specguard/blob/main/CHANGELOG.md) | Release history. |
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/druvan20/specguard/blob/main/LICENSE)
