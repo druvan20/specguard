@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-24
+
+### Added
+- **Union & composition diffs (`SG-SCHEMA-010`):** Deep comparison of `oneOf`, `anyOf`, and `allOf` branch sets (`union_branch_removed` → `breaking`; `union_branch_added` → `compatible` in request, `unknown` in response).
+- **Validation constraints (`SG-SCHEMA-011`):** Context-aware detection of `minLength`, `maxLength`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, and `pattern` tightening/relaxing.
+- **Rule ignore config:** `[tool.specguard] ignore = [...]` support to suppress specific rule IDs.
+- **Input size & JSON depth guards:** `DEFAULT_MAX_SPEC_BYTES` (10 MiB) and iterative `check_json_depth` (`DEFAULT_MAX_JSON_DEPTH = 128`) protecting against oversized specs and stack exhaustion.
+
 ## [0.1.1] - 2026-12-24
 
 ### Fixed
