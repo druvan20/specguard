@@ -86,6 +86,75 @@ def test_normalize_path_template_and_param_rename_detection() -> None:
     assert changes[0].after == ["user_id"]
 
 
+def test_path_param_rename_pairs_operation_parameter_without_false_add_remove() -> None:
+    before = _doc(
+        {
+            "openapi": "3.1.0",
+            "paths": {
+                "/orders/{order_id}": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "order_id",
+                                "in": "path",
+                                "required": True,
+                                "schema": {"type": "integer"},
+                            }
+                        ]
+                    }
+                }
+            },
+        }
+    )
+    after = _doc(
+        {
+            "openapi": "3.1.0",
+            "paths": {
+                "/orders/{id}": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "id",
+                                "in": "path",
+                                "required": True,
+                                "schema": {"type": "integer"},
+                            }
+                        ]
+                    }
+                }
+            },
+        }
+    )
+    changes = compare_specs(before, after)
+    assert [c.change_type for c in changes] == ["path_param_renamed"]
+
+    # Type change on the renamed path param is still caught cleanly!
+    after_type_change = _doc(
+        {
+            "openapi": "3.1.0",
+            "paths": {
+                "/orders/{id}": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "id",
+                                "in": "path",
+                                "required": True,
+                                "schema": {"type": "string"},
+                            }
+                        ]
+                    }
+                }
+            },
+        }
+    )
+    changes_typed = compare_specs(before, after_type_change)
+    assert [c.change_type for c in changes_typed] == [
+        "path_param_renamed",
+        "schema_type_changed",
+    ]
+
+
 def test_path_and_operation_add_remove() -> None:
     before = _doc(
         {
