@@ -56,8 +56,38 @@ def validate_openapi_spec(data: Any, *, source: str) -> SpecDocument:
     return SpecDocument(spec=data, openapi_version=version, source=source)
 
 
+def is_yaml_path(path: Path) -> bool:
+    """Return True if a file path has a YAML extension."""
+    return path.suffix.lower() in {".yaml", ".yml"}
+
+
+def parse_spec_text(raw_text: str, *, path: Path, source: str) -> Any:
+    """Parse JSON or YAML (lazy optional ``specguard[yaml]``) spec text safely."""
+    if is_yaml_path(path):
+        try:
+            import yaml
+        except ImportError as exc:
+            raise ExtractionError(
+                "PyYAML is not installed. Install the optional extra with: "
+                'pip install "specguard[yaml]" — or use JSON specification files.'
+            ) from exc
+        try:
+            return yaml.safe_load(raw_text)
+        except yaml.YAMLError as exc:
+            raise ExtractionError(
+                f"Invalid YAML in OpenAPI specification file {source}: {exc}"
+            ) from exc
+
+    try:
+        return json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise ExtractionError(
+            f"Invalid JSON in OpenAPI specification file {source}: {exc}"
+        ) from exc
+
+
 def load_spec_file(path: str | Path) -> SpecDocument:
-    """Load and validate a pre-generated OpenAPI JSON file (no FastAPI required)."""
+    """Load and validate a pre-generated OpenAPI JSON/YAML file."""
     spec_path = Path(path)
     if not spec_path.exists():
         raise ExtractionError(f"OpenAPI specification file not found: {spec_path}")
@@ -71,13 +101,7 @@ def load_spec_file(path: str | Path) -> SpecDocument:
             f"Failed to read OpenAPI specification file {spec_path}: {exc}"
         ) from exc
 
-    try:
-        data = json.loads(raw_text)
-    except json.JSONDecodeError as exc:
-        raise ExtractionError(
-            f"Invalid JSON in OpenAPI specification file {spec_path}: {exc}"
-        ) from exc
-
+    data = parse_spec_text(raw_text, path=spec_path, source=str(spec_path))
     return validate_openapi_spec(data, source=str(spec_path))
 
 

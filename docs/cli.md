@@ -51,8 +51,8 @@ specguard snapshot --spec openapi.json --baseline .specguard/openapi.json --forc
 | Option | Description |
 | :--- | :--- |
 | `--app` | FastAPI application target (`module:app`). Requires `specguard[fastapi]`. |
-| `--spec` | Static OpenAPI JSON file (works without FastAPI installed). |
-| `--baseline` | Destination baseline file path. |
+| `--spec` | Static OpenAPI JSON or YAML file (YAML requires `specguard[yaml]`; JSON works standalone). |
+| `--baseline` | Destination baseline OpenAPI JSON or YAML path (YAML requires `specguard[yaml]`). |
 | `--config` | Path to `pyproject.toml`. |
 | `--force` | Overwrite an existing baseline snapshot. |
 
@@ -68,7 +68,7 @@ specguard check --spec openapi.json --fail-on breaking,unknown
 | Option | Description |
 | :--- | :--- |
 | `--app` | FastAPI application target (`module:app`). Requires `specguard[fastapi]`. |
-| `--spec` | Static OpenAPI JSON file (works without FastAPI installed). |
+| `--spec` | Static OpenAPI JSON or YAML file (YAML requires `specguard[yaml]`; JSON works standalone). |
 | `--baseline` | Baseline OpenAPI JSON path. |
 | `--baseline-ref` | Optional Git ref (e.g., `origin/main`, `HEAD`) to read the baseline from via `git show <ref>:<baseline>`. |
 | `--format` | Output format: `terminal` (default), `json`, or `markdown`. |

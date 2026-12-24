@@ -1013,7 +1013,7 @@ Verified:
 
 ## Phase 8 — Advanced FastAPI and Pydantic Support
 
-**Status: POST-MVP**
+**Status: IN PROGRESS (branch `feat/yaml-support`)**
 
 Objectives:
 
@@ -1024,6 +1024,12 @@ Objectives:
 - Configurable strictness.
 - Additional Pydantic-specific edge cases.
 - Evaluate optional oasdiff integration.
+
+Completed so far:
+
+- Optional `specguard[yaml]` extra (`pyyaml>=6.0`) in `pyproject.toml`.
+- Safe lazy YAML loading/serialization (`yaml.safe_load` / `yaml.safe_dump`) in `extractor.py` and `snapshot.py` (including Git-ref snapshots), keeping JSON standalone.
+- Unit tests in `tests/unit/test_yaml_support.py`.
 
 ## Phase 9 — Community and Ecosystem Growth
 
