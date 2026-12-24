@@ -480,20 +480,27 @@ def _compare_parameters(
     method: str,
     max_depth: int,
     changes: list[Change],
+    path_param_rename_map: dict[str, str] | None = None,
 ) -> None:
+    rename_map = path_param_rename_map or {}
+
     def _index_params(
         operation: dict[str, Any],
+        *,
+        apply_path_renames: bool = False,
     ) -> dict[tuple[str, str], dict[str, Any]]:
         indexed: dict[tuple[str, str], dict[str, Any]] = {}
         for param in operation.get("parameters") or []:
             if isinstance(param, dict):
                 param_in = str(param.get("in", ""))
                 param_name = str(param.get("name", ""))
+                if apply_path_renames and param_in == "path":
+                    param_name = rename_map.get(param_name, param_name)
                 if param_in and param_name:
                     indexed[(param_in, param_name)] = param
         return indexed
 
-    before_params = _index_params(before_op)
+    before_params = _index_params(before_op, apply_path_renames=True)
     after_params = _index_params(after_op)
     op_label = f"{method.upper()} {path}"
 
@@ -803,14 +810,21 @@ def compare_specs(
     for template in sorted(set(before_index) & set(after_index)):
         b_path = before_index[template]
         a_path = after_index[template]
+        path_param_rename_map: dict[str, str] = {}
         if b_path != a_path:
+            b_param_names = _extract_path_params(b_path)
+            a_param_names = _extract_path_params(a_path)
+            if len(b_param_names) == len(a_param_names):
+                path_param_rename_map = dict(
+                    zip(b_param_names, a_param_names, strict=True)
+                )
             changes.append(
                 Change(
                     change_type="path_param_renamed",
                     location=f"{b_path} -> {a_path}",
                     context="path",
-                    before=list(_extract_path_params(b_path)),
-                    after=list(_extract_path_params(a_path)),
+                    before=list(b_param_names),
+                    after=list(a_param_names),
                     path=a_path,
                 )
             )
@@ -899,6 +913,7 @@ def compare_specs(
                 method=method,
                 max_depth=max_ref_depth,
                 changes=changes,
+                path_param_rename_map=path_param_rename_map,
             )
             _compare_request_body(
                 b_op,
