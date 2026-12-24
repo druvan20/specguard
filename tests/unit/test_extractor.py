@@ -75,7 +75,7 @@ def test_extract_from_app_missing_fastapi_gives_hint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
-    with pytest.raises(ExtractionError, match=r"specguard\[fastapi\]"):
+    with pytest.raises(ExtractionError, match=r"specguard-openapi\[fastapi\]"):
         extract_from_app("fake_module:app")
 
 

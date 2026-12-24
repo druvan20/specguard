@@ -15,13 +15,13 @@ Core extraction, baseline snapshots, bounded OpenAPI normalization, context-awar
 Static OpenAPI JSON comparison works **without** FastAPI installed:
 
 ```bash
-pip install specguard
+pip install specguard-openapi
 ```
 
 To extract OpenAPI specs directly from a local FastAPI app (`--app module:app`), install the optional extra:
 
 ```bash
-pip install "specguard[fastapi]"
+pip install "specguard-openapi[fastapi]"
 ```
 
 ## Quickstart

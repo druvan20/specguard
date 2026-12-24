@@ -28,7 +28,7 @@ def serialize_yaml(spec: dict[str, Any]) -> str:
     except ImportError as exc:
         raise SnapshotError(
             "PyYAML is not installed. Install the optional extra with: "
-            'pip install "specguard[yaml]" — or save baselines as .json files.'
+            'pip install "specguard-openapi[yaml]" — or save baselines as .json files.'
         ) from exc
 
     try:
