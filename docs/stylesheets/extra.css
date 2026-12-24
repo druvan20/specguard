@@ -1,0 +1,210 @@
+/* SpecGuard documentation theme overrides (Deep Navy / Electric Blue / Slate) */
+
+:root {
+  --sg-navy: #172554;
+  --sg-blue: #3b82f6;
+  --sg-blue-dark: #2563eb;
+  --sg-slate: #0f172a;
+  --sg-muted: #475569;
+  --sg-bg: #f8fafc;
+  --sg-surface: #ffffff;
+  --sg-border: #e2e8f0;
+}
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--sg-navy);
+  --md-primary-fg-color--light: #1e3a8a;
+  --md-primary-fg-color--dark: #0f172a;
+  --md-accent-fg-color: var(--sg-blue);
+  --md-default-bg-color: var(--sg-bg);
+  --md-default-fg-color: var(--sg-slate);
+  --md-typeset-a-color: var(--sg-blue-dark);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #0f172a;
+  --md-primary-fg-color--light: #1e293b;
+  --md-primary-fg-color--dark: #020617;
+  --md-accent-fg-color: #60a5fa;
+  --md-default-bg-color: #0b1120;
+  --md-surface-color: #111827;
+  --sg-surface: #111827;
+  --sg-border: #1f2937;
+  --sg-muted: #94a3b8;
+}
+
+/* Header & navigation polish */
+.md-header {
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08);
+}
+
+.md-tabs {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Homepage hero */
+.sg-hero {
+  padding: 2.2rem 0 1.8rem;
+  border-bottom: 1px solid var(--sg-border);
+  margin-bottom: 2rem;
+}
+
+.sg-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--sg-blue-dark);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  margin-bottom: 1rem;
+}
+
+[data-md-color-scheme="slate"] .sg-eyebrow {
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.32);
+}
+
+.sg-hero h1 {
+  font-size: clamp(1.95rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  margin: 0 0 0.9rem;
+}
+
+.sg-subtitle {
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--sg-muted);
+  max-width: 44rem;
+  margin: 0 0 1.2rem;
+}
+
+.sg-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.3rem;
+}
+
+.sg-badge {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  background: var(--sg-surface);
+  border: 1px solid var(--sg-border);
+  color: var(--sg-muted);
+}
+
+.sg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: center;
+  margin-top: 1.2rem;
+}
+
+.sg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.62rem 1.15rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.sg-btn:hover {
+  transform: translateY(-1px);
+}
+
+.sg-btn-primary {
+  background: var(--sg-blue-dark);
+  color: #ffffff !important;
+  border: 1px solid var(--sg-blue-dark);
+}
+
+.sg-btn-primary:hover {
+  background: var(--sg-navy);
+  border-color: var(--sg-navy);
+}
+
+.sg-btn-secondary {
+  background: var(--sg-surface);
+  color: inherit !important;
+  border: 1px solid var(--sg-border);
+}
+
+.sg-btn-secondary:hover {
+  border-color: var(--sg-blue);
+}
+
+/* Feature grid */
+.sg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+  margin: 1.4rem 0 2.2rem;
+}
+
+.sg-card {
+  background: var(--sg-surface);
+  border: 1px solid var(--sg-border);
+  border-radius: 10px;
+  padding: 1.15rem 1.2rem;
+}
+
+.sg-card-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  margin: 0 0 0.35rem;
+}
+
+.sg-card p {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--sg-muted);
+  margin: 0;
+}
+
+/* Code blocks & Mermaid readability */
+.md-typeset pre > code {
+  border-radius: 8px;
+  font-size: 0.82rem;
+}
+
+.md-typeset .highlight {
+  border-radius: 8px;
+}
+
+.md-typeset .mermaid {
+  background: var(--sg-surface);
+  border: 1px solid var(--sg-border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1rem 0 1.6rem;
+}
+
+/* Mobile polish */
+@media (max-width: 640px) {
+  .sg-hero {
+    padding: 1.3rem 0 1.2rem;
+  }
+
+  .sg-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sg-btn {
+    justify-content: center;
+  }
+}
