@@ -6,9 +6,9 @@ SpecGuard helps Python and FastAPI developers catch potentially breaking API cha
 
 ## Project Status
 
-**v0.1.0 MVP — Ready for Final Review**
+**v0.2.1 — Live on PyPI**
 
-Core extraction, baseline snapshots, bounded OpenAPI normalization, context-aware compatibility rules, reporting, and the `specguard` CLI are implemented and tested.
+Core extraction, baseline snapshots (JSON/YAML and `--baseline-ref`), bounded OpenAPI normalization, context-aware compatibility rules (including unions and validation constraints), `[tool.specguard] ignore`, reporting, reusable GitHub Action, and the `specguard` CLI are implemented, tested, and published on PyPI (`specguard-openapi`).
 
 ## Installation
 
